@@ -84,7 +84,7 @@
 // Circular display buffer (raw 12-bit ADC values)
 uint16_t mic_buf[PLOT_WIDTH];
 
-#define YIN_SAMPLES 1024
+#define YIN_SAMPLES 600 // 1024
 int16_t yin_buf[YIN_SAMPLES];
 volatile int yin_idx = 0;
 volatile bool yin_ready = false;
@@ -150,21 +150,38 @@ void drawAxes()
   writeString(screentext);
 }
 
+#define DECIM 4
+static int32_t dc = 2048 << 4, lp1 = 0, lp2 = 0;
+static int decim_cnt = 0;
+
 // ==========================================
 // === sampling ISR (runs on core 0)
 // ==========================================
 bool sample_callback(struct repeating_timer *t)
 {
   uint16_t val = adc_read();
-  if (!yin_ready)
+  int32_t x = (int32_t)val << 4; // 4 fractional bits
+  dc += (x - dc) >> 8;           // DC tracker, ~12 Hz
+  x -= dc;                       // high-passed
+  lp1 += (x - lp1) >> 2;         // ~800 Hz pole
+  lp2 += (lp1 - lp2) >> 2;       // second pole
+
+  if (!yin_ready && ++decim_cnt >= DECIM)
   {
-    yin_buf[yin_idx++] = (int16_t)val - ADC_MID; // center around 0
+    decim_cnt = 0;
+    yin_buf[yin_idx++] = (int16_t)(lp2 >> 2); // keep 2 extra bits
     if (yin_idx >= YIN_SAMPLES)
-    {
-      yin_ready = true; // freeze: ISR stops writing
-    }
+      yin_ready = true;
   }
-  latest_sample = val;
+  // if (!yin_ready)
+  // {
+  //   yin_buf[yin_idx++] = (int16_t)val - ADC_MID; // center around 0
+  //   if (yin_idx >= YIN_SAMPLES)
+  //   {
+  //     yin_ready = true; // freeze: ISR stops writing
+  //   }
+  // }
+  // latest_sample = val;
 
   // Increment drawspeed controller
   throttle += 1;

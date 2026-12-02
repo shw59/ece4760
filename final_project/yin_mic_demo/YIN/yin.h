@@ -1,5 +1,5 @@
-#define YIN_TAU_MIN 50
-#define YIN_TAU_MAX 286
+#define YIN_TAU_MIN 12      // 50
+#define YIN_TAU_MAX 80      // 286
 #define YIN_THRESHOLD 0.10f // paper's value; try 0.15f if too many -1 results
 
 typedef struct

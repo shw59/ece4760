@@ -43,7 +43,7 @@
 #define DELAY 20 // 1/Fs (in microseconds)
 
 // YIN params
-#define YIN_FS 20000         // analysis sample rate (Hz)
+#define YIN_FS 5000          // 20000         // analysis sample rate (Hz)
 #define YIN_SAMPLE_SIZE 1024 // around 51.2 ms of audio
 
 // the DDS units:
@@ -125,7 +125,7 @@ void yin_cmndf(Yin *yin)
 {
 
     // replacing diff function with CMD function d'
-    float sum;
+    float sum = 0.0f;
     yin->cmndf_diff[0] = 1.0f;
 
     for (int tau = 1; tau < yin->tau_max; tau++)
@@ -168,21 +168,31 @@ int16_t yin_threshold(Yin *yin)
             yin->min_tau = tau;
             yin->min_diff = yin->cmndf_diff[tau];
             yin->periodicity = 1 - yin->cmndf_diff[tau];
-            break;
+            // break;
+            return tau;
         }
     }
+    // Fallback (paper step 4): global minimum
+    int best = YIN_TAU_MIN;
+    for (int tau = YIN_TAU_MIN + 1; tau < yin->tau_max - 1; tau++)
+        if (yin->cmndf_diff[tau] < yin->cmndf_diff[best])
+            best = tau;
+    yin->min_tau = best;
+    yin->min_diff = yin->cmndf_diff[best];
+    yin->periodicity = 1.0f - yin->min_diff;
+    return (yin->min_diff < 0.35f) ? best : -1; // tune 0.3–0.4
 
-    // if none is found, we pick global minimum
-    if (tau == yin->tau_max || yin->cmndf_diff[tau] >= yin->abs_threshold)
-    {
-        yin->periodicity = 0;
-        // for now instead of finding global min (may keep this b/c maybe it's best to reject it)
-        tau = -1;
-        yin->min_tau = tau;
-        yin->min_diff = -1;
-        yin->periodicity = 1 - yin->cmndf_diff[tau];
-    }
-    return tau;
+    // // if none is found, we pick global minimum
+    // if (tau == yin->tau_max || yin->cmndf_diff[tau] >= yin->abs_threshold)
+    // {
+    //     yin->periodicity = 0;
+    //     // for now instead of finding global min (may keep this b/c maybe it's best to reject it)
+    //     tau = -1;
+    //     yin->min_tau = tau;
+    //     yin->min_diff = -1;
+    //     yin->periodicity = 1 - yin->cmndf_diff[tau];
+    // }
+    // return tau;
 }
 
 // Parabolic Interpolation: Step 5
