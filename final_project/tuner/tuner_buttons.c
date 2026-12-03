@@ -291,7 +291,7 @@ void gpio_callback(uint gpio, uint32_t events)
       return;
     last_button_us = now;
 
-    est_idx = 0;
+    string_idx = 0;
   }
   else if (gpio == YELLOW_SQUARE)
   {
@@ -299,7 +299,7 @@ void gpio_callback(uint gpio, uint32_t events)
       return;
     last_button_us = now;
 
-    est_idx = 1;
+    string_idx = 1;
   }
   else if (gpio == BLUE_SQUARE)
   {
@@ -307,7 +307,7 @@ void gpio_callback(uint gpio, uint32_t events)
       return;
     last_button_us = now;
 
-    est_idx = 2;
+    string_idx = 2;
   }
   else if (gpio == YELLOW_CIRCLE)
   {
@@ -315,7 +315,7 @@ void gpio_callback(uint gpio, uint32_t events)
       return;
     last_button_us = now;
 
-    est_idx = 3;
+    string_idx = 3;
   }
   else if (gpio == BLACK_CIRCLE)
   {
@@ -323,7 +323,7 @@ void gpio_callback(uint gpio, uint32_t events)
       return;
     last_button_us = now;
 
-    est_idx = 4;
+    string_idx = 4;
   }
   else if (gpio == GREEN_CIRCLE)
   {
@@ -331,7 +331,7 @@ void gpio_callback(uint gpio, uint32_t events)
       return;
     last_button_us = now;
 
-    est_idx = 5;
+    string_idx = 5;
   }
 }
 
