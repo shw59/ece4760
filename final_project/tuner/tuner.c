@@ -65,7 +65,7 @@
 #define DIR_PIN 3
 #define ENA_PIN 2
 
-// encoder
+// encoder/buttons
 #define ENCODER_A 6
 #define ENCODER_B 7
 #define SW 8
@@ -98,7 +98,7 @@
 
 // Software debouncing: edges closer together than this are ignored
 #define ENC_DEBOUNCE_US 2000 // encoder A (increase if you still see double counts)
-#define SW_DEBOUNCE_US 50000 // encoder push button (50 ms)
+#define SW_DEBOUNCE_US 50000 // push button (50 ms)
 
 // ==========================================
 // === shared data
@@ -134,21 +134,48 @@ volatile uint16_t latest_sample = 0;
 #define G3_PITCH 196
 #define B3_PITCH 246.94
 #define E4_PITCH 329.63 // high e
+float pitch_arr[6] = {E2_PITCH, A2_PITCH, D3_PITCH, G3_PITCH, B3_PITCH, E4_PITCH};
+int string_idx = 4; // index for pitch array where 0 is E2 and 5 is E4
+const char *pitch_names[] = {"E2", "A2", "D3", "G3", "B3", "E4"};
 volatile float pitch = -1;
-float expected_pitch = E4_PITCH;
-volatile bool pitch_ready = 0;
 
+typedef enum
+{
+  LISTEN,    // waiting for pitch
+  MOVE,      // moving motor
+  SETTLE,    // stop moving, will go to listen to check for pitch again, then go to move if not tuned and done if tuned
+  DONE       // finished tuning
+} TuneState; // state machine for tuner
+
+volatile TuneState state = LISTEN;
+const char *state_names[] = {"LISTEN", "MOVE", "SETTLE", "DONE"};
+
+// int dir_sign[6] = {+1, +1, +1, -1, -1, -1}; // set per your headstock
+#define IN_TUNE_CENTS 3.0f   // cent range to be considered in tune
+#define MAX_CORR_CENTS 50.0f // safety clamp per move
+volatile bool pitch_ready = 0;
+uint32_t settle_start;
+#define NUM_EST 5         // number of pitch estimates used to calculate median
+float estimates[NUM_EST]; // array of pitch estimates
+volatile int est_idx = 0; // index for estimates array
+
+#define MAX_RANGE 10.0f // max range of cents within the pitch estimates; set arbitrarily
 // Steps
-#define NOTCH 16.67 // FROM THE TUNING APP
-#define E2_STEPS 20 / NOTCH
-#define A2_STEPS 24 / NOTCH
-#define D3_STEPS 24 / NOTCH
-#define G3_STEPS 63 / NOTCH
-#define B3_STEPS 42 / NOTCH
-#define E4_STEPS 68 / NOTCH
+#define NOTCH 16.67 // CENTS PER NOTCH FROM THE TUNING APP
+#define E2_STEPS (20.0f / NOTCH)
+#define A2_STEPS (24.0f / NOTCH)
+#define D3_STEPS (24.0f / NOTCH)
+#define G3_STEPS (63.0f / NOTCH)
+#define B3_STEPS (42.0f / NOTCH)
+#define E4_STEPS (68.0f / NOTCH)
+float steps_arr[6] = {E2_STEPS, A2_STEPS, D3_STEPS, G3_STEPS, B3_STEPS, E4_STEPS}; // encoder steps to tune a notch
 
 // Periodicity
-volatile float periodicity = 0;
+volatile float periodicity = 0; // periodicity is how often waveform repeats itself (period) and used to find fundamental freq
+#define PROB_GATE 0.90f         // lower limit to help check whether pitch is stable (higher periodicity indicates more stability and consistency in period)
+
+// Manual/Automatic mode
+volatile bool manual = false;
 
 // Cents
 volatile float err_cents = 0;
@@ -321,7 +348,7 @@ static PT_THREAD(protothread_draw(struct pt *pt))
   char pitch_str[64];
   char exp_pitch_str[64];
   char pitch_status_str[64];
-  // char periodicity_str[64];
+
   char status_str[32];
   char count_str[48];
   char cent_str[64];
@@ -341,28 +368,38 @@ static PT_THREAD(protothread_draw(struct pt *pt))
     drawAxes();
 
     // Draw text
-    sprintf(title_str, "Mic signal: %d Hz, %d ms window",
-            SAMPLE_RATE_HZ / THRESHOLD,
-            (int)((1000L * PLOT_WIDTH * THRESHOLD) / SAMPLE_RATE_HZ));
-    sprintf(info_str, "Latest ADC: %d", (int)latest_sample);
-    sprintf(exp_pitch_str, "Expected Pitch: %f", expected_pitch);
+    // sprintf(title_str, "Mic signal: %d Hz, %d ms window",
+    //         SAMPLE_RATE_HZ / THRESHOLD,
+    //         (int)((1000L * PLOT_WIDTH * THRESHOLD) / SAMPLE_RATE_HZ));
+
+    // sprintf(info_str, "Latest ADC: %d", (int)latest_sample);
+
+    sprintf(exp_pitch_str, "Expected Pitch (%s): %f", pitch_names[string_idx], pitch_arr[string_idx]);
     sprintf(pitch_str, "Actual Pitch: %f", pitch);
-    // sprintf(periodicity_str, "Periodicity: %f", periodicity);
-    sprintf(pitch_status_str, pitch_ready ? "PITCH: READY" : "PITCH: WAITING");
+    // sprintf(pitch_status_str, state == LISTEN ? "PITCH: WAITING" : "PITCH: READY");
+    sprintf(pitch_status_str, "STATE: %s", state_names[state]);
     sprintf(status_str, motor_enabled ? "Motor: ENABLED" : "Motor: DISABLED");
     sprintf(count_str, "Encoder Step Count: %ld", (long)count);
     sprintf(cent_str, "Error in Cents: %f", err_cents);
 
     // printf("%u\n", latest_sample);
-    drawTextAscii(10, 10, title_str, WHITE, BLACK);
-    drawTextAscii(10, 22, info_str, WHITE, BLACK);
-    drawTextAscii(10, 34, exp_pitch_str, WHITE, BLACK);
-    drawTextAscii(10, 46, pitch_str, WHITE, BLACK);
+    drawTextAscii(10, 10, exp_pitch_str, WHITE, BLACK);
+    drawTextAscii(10, 22, pitch_str, WHITE, BLACK);
+    drawTextAscii(10, 34, pitch_status_str, WHITE, BLACK);
+    drawTextAscii(10, 46, status_str, WHITE, BLACK);
     // drawTextAscii(10, 58, periodicity_str, WHITE, BLACK);
-    drawTextAscii(10, 58, pitch_status_str, WHITE, BLACK);
-    drawTextAscii(10, 70, status_str, motor_enabled ? GREEN : RED, BLACK);
-    drawTextAscii(10, 82, count_str, WHITE, BLACK);
-    drawTextAscii(10, 94, cent_str, WHITE, BLACK);
+    drawTextAscii(10, 58, count_str, WHITE, BLACK);
+    drawTextAscii(10, 70, cent_str, motor_enabled ? GREEN : RED, BLACK);
+
+    // drawTextAscii(10, 10, title_str, WHITE, BLACK);
+    // drawTextAscii(10, 22, info_str, WHITE, BLACK);
+    // drawTextAscii(10, 34, exp_pitch_str, WHITE, BLACK);
+    // drawTextAscii(10, 46, pitch_str, WHITE, BLACK);
+    // // drawTextAscii(10, 58, periodicity_str, WHITE, BLACK);
+    // drawTextAscii(10, 58, pitch_status_str, WHITE, BLACK);
+    // drawTextAscii(10, 70, status_str, motor_enabled ? GREEN : RED, BLACK);
+    // drawTextAscii(10, 82, count_str, WHITE, BLACK);
+    // drawTextAscii(10, 94, cent_str, WHITE, BLACK);
 
     // Plot data oldest-->newest
     start = head;
@@ -381,6 +418,28 @@ static PT_THREAD(protothread_draw(struct pt *pt))
   }
 
   PT_END(pt);
+}
+
+// Calculate and return the median of array arr with size n
+static float median(float *arr, int n)
+{
+  float lst[NUM_EST];
+  memcpy(lst, arr, n * sizeof(float));
+
+  // Insertion sort
+  for (int i = 1; i < n; i++)
+  {
+    int j = i - 1;
+    float val = lst[i];
+
+    while (j >= 0 && lst[j] > val)
+    {
+      lst[j + 1] = lst[j]; // swap places
+      j--;
+    }
+    lst[j + 1] = val;
+  }
+  return lst[n / 2]; // retrieve median of sorted list
 }
 
 // ==========================================
@@ -405,25 +464,70 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
     PT_YIELD_UNTIL(pt, yin_ready);
 
     YinOut out = yin_algorithm(&yin, yin_buf);
-    // if (out.pitch != -1 && pitch_ready == 0)
-    // {
-    pitch = out.pitch;
-    periodicity = out.periodicity;
     yin_idx = 0;
     yin_ready = false; // re-arm: ISR starts filling again
-    // figure out error in cents
-    err_cents = 1200.0 * log2(pitch / expected_pitch);
-    pitch_ready = 1;
-    // }
 
-    // printf("\nd': %f", yin.min_diff);
-    // printf("\ntau: %f", yin.min_tau);
-    // printf("d': %.4f  tau: %d  pitch: %.2f\n", yin.min_diff, yin.min_tau, pitch);
+    if (state == LISTEN && out.pitch > 0 && out.periodicity > PROB_GATE)
+    // if (out.pitch != -1 && pitch_ready == 0)
+    {
+      // for testing, test this piece of code first and then comment this and uncomment the second piece of code
+      // pitch = out.pitch;
+      // periodicity = out.periodicity;
+      // // figure out error in cents
+      // float c = fminf(fmaxf(-err_cents, -MAX_CORR_CENTS), MAX_CORR_CENTS);          // [-max, max] for safety
+      // int32_t correction = (int32_t)(c * steps_arr[string_idx] * PULSES_PER_CLICK); // * dir_sign[string_idx];
+      // target = position + correction;                                               // relative move
+      // state = MOVE;
 
-    // WIP need to translate cent error into correct motor correction
-    // pegs turn diff directions to tighten or loosen depending on which side of the headstock
-    // need to characterize rough steps/cent for each string
-    // if tuning down, may need to overshoot because tension settles well when string is tightening
+      // UNCOMMENT WHEN TEST DONE... THIS WILL ESTIMATE
+      estimates[est_idx++] = out.pitch; // store pitch in estimates array
+
+      if (est_idx == NUM_EST) // once reach max number of estimates recorded
+      {
+        // check range
+        float low = estimates[0];  // find lowest estimate
+        float high = estimates[0]; // find highest estimate
+        for (int i = 1; i < NUM_EST; i++)
+        {
+          low = fminf(low, estimates[i]);
+          high = fmaxf(high, estimates[i]);
+        }
+        float range_cents = 1200.0f * log2f(high / low); // number of cents between lowest vs highest estimae
+
+        if (range_cents < MAX_RANGE) // if within the max number of cents in range, pitch is valid/stable enough to find viable median
+        {
+          pitch = median(estimates, NUM_EST);
+          err_cents = 1200.0f * log2f(pitch / pitch_arr[string_idx]); // error in cents comparing actual vs expected pitch
+          if (fabsf(err_cents) < IN_TUNE_CENTS)                       // within the error range of being in tune
+          {
+            state = DONE; // done tuning
+          }
+          else // out of tune
+          {
+            float c = fminf(fmaxf(-err_cents, -MAX_CORR_CENTS), MAX_CORR_CENTS);          // [-max, max] for safety
+            int32_t correction = (int32_t)(c * steps_arr[string_idx] * PULSES_PER_CLICK); // * dir_sign[string_idx];
+            target = position + correction;                                               // relative move
+            state = MOVE;
+          }
+        }
+
+        est_idx = 0;
+
+        // printf("\nd': %f", yin.min_diff);
+        // printf("\ntau: %f", yin.min_tau);
+        // printf("d': %.4f  tau: %d  pitch: %.2f\n", yin.min_diff, yin.min_tau, pitch);
+
+        // WIP need to translate cent error into correct motor correction
+        // pegs turn diff directions to tighten or loosen depending on which side of the headstock
+        // need to characterize rough steps/cent for each string
+        // if tuning down, may need to overshoot because tension settles well when string is tightening
+      }
+    }
+    if (state == SETTLE && (time_us_32() - settle_start >= 300000)) // settle for 300 milliseconds
+    {
+      state = LISTEN; // switch to listen state to check tune again
+      est_idx = 0;
+    }
   }
 
   PT_END(pt);
@@ -445,16 +549,25 @@ static PT_THREAD(protothread_motor(struct pt *pt))
     {
       // Driver is released, so drop any pending steps
       position = target;
+      if (state == MOVE)
+      {
+        state = SETTLE;
+        settle_start = time_us_32();
+      }
     }
     else
     {
       bool desired_dir = target > position;
       step_once(desired_dir);
-      // printf("moving");
       position += desired_dir ? 1 : -1;
+
+      if (!manual && position == target && state == MOVE)
+      {
+        state = SETTLE;
+        settle_start = time_us_32();
+      }
     }
   }
-
   PT_END(pt);
 }
 
@@ -493,7 +606,7 @@ int main()
   gpio_set_dir(ENCODER_B, GPIO_IN);
   gpio_pull_up(ENCODER_B);
 
-  // Encoder Button
+  // Button
   gpio_init(SW);
   gpio_set_dir(SW, GPIO_IN);
   gpio_pull_up(SW);
