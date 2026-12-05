@@ -65,10 +65,18 @@
 #define DIR_PIN 3
 #define ENA_PIN 2
 
-// encoder/buttons
+// encoder
 #define ENCODER_A 6
 #define ENCODER_B 7
 #define SW 8
+
+// buttons
+#define GREEN_SQUARE 12  // E2
+#define YELLOW_SQUARE 27 // A2
+#define BLUE_SQUARE 26   // D3
+#define YELLOW_CIRCLE 13 // G3
+#define BLACK_CIRCLE 14  // B3
+#define GREEN_CIRCLE 15  // E4
 
 // ==========================================
 // === sampling / plot parameters
@@ -97,8 +105,9 @@
 #define PULSES_PER_CLICK 16 // microsteps per encoder click (tune this)
 
 // Software debouncing: edges closer together than this are ignored
-#define ENC_DEBOUNCE_US 2000 // encoder A (increase if you still see double counts)
-#define SW_DEBOUNCE_US 50000 // push button (50 ms)
+#define ENC_DEBOUNCE_US 2000     // encoder A (increase if you still see double counts)
+#define SW_DEBOUNCE_US 50000     // push button (50 ms)
+#define BUTTON_DEBOUNCE_US 50000 // push buttons
 
 // ==========================================
 // === shared data
@@ -245,6 +254,8 @@ void gpio_callback(uint gpio, uint32_t events)
 {
   static uint32_t last_a_us = 0;
   static uint32_t last_sw_us = 0;
+  static uint32_t last_button_us = 0;
+
   uint32_t now = time_us_32();
 
   if (gpio == ENCODER_A)
@@ -273,6 +284,54 @@ void gpio_callback(uint gpio, uint32_t events)
 
     motor_enabled = !motor_enabled;
     motor_set_enabled(motor_enabled);
+  }
+  else if (gpio == GREEN_SQUARE)
+  {
+    if (now - last_button_us < BUTTON_DEBOUNCE_US)
+      return;
+    last_button_us = now;
+
+    string_idx = 0;
+  }
+  else if (gpio == YELLOW_SQUARE)
+  {
+    if (now - last_button_us < BUTTON_DEBOUNCE_US)
+      return;
+    last_button_us = now;
+
+    string_idx = 1;
+  }
+  else if (gpio == BLUE_SQUARE)
+  {
+    if (now - last_button_us < BUTTON_DEBOUNCE_US)
+      return;
+    last_button_us = now;
+
+    string_idx = 2;
+  }
+  else if (gpio == YELLOW_CIRCLE)
+  {
+    if (now - last_button_us < BUTTON_DEBOUNCE_US)
+      return;
+    last_button_us = now;
+
+    string_idx = 3;
+  }
+  else if (gpio == BLACK_CIRCLE)
+  {
+    if (now - last_button_us < BUTTON_DEBOUNCE_US)
+      return;
+    last_button_us = now;
+
+    string_idx = 4;
+  }
+  else if (gpio == GREEN_CIRCLE)
+  {
+    if (now - last_button_us < BUTTON_DEBOUNCE_US)
+      return;
+    last_button_us = now;
+
+    string_idx = 5;
   }
 }
 
@@ -528,6 +587,11 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
       state = LISTEN; // switch to listen state to check tune again
       est_idx = 0;
     }
+    if (state == DONE && (time_us_32() - settle_start >= 5000000))
+    {
+      state = LISTEN; // switch to listen state to check tune again
+      est_idx = 0;
+    }
   }
 
   PT_END(pt);
@@ -606,14 +670,50 @@ int main()
   gpio_set_dir(ENCODER_B, GPIO_IN);
   gpio_pull_up(ENCODER_B);
 
-  // Button
+  // Encoder button
   gpio_init(SW);
   gpio_set_dir(SW, GPIO_IN);
   gpio_pull_up(SW);
 
+  // E2 Button - Green Square
+  gpio_init(GREEN_SQUARE);
+  gpio_set_dir(GREEN_SQUARE, GPIO_IN);
+  gpio_pull_up(GREEN_SQUARE);
+
+  // A2 Button - Yellow Square
+  gpio_init(YELLOW_SQUARE);
+  gpio_set_dir(YELLOW_SQUARE, GPIO_IN);
+  gpio_pull_up(YELLOW_SQUARE);
+
+  // D3 Button - Blue Square
+  gpio_init(BLUE_SQUARE);
+  gpio_set_dir(BLUE_SQUARE, GPIO_IN);
+  gpio_pull_up(BLUE_SQUARE);
+
+  // G3 Button - Yellow Circle
+  gpio_init(YELLOW_CIRCLE);
+  gpio_set_dir(YELLOW_CIRCLE, GPIO_IN);
+  gpio_pull_up(YELLOW_CIRCLE);
+
+  // B3 Button - Yellow Square
+  gpio_init(BLACK_CIRCLE);
+  gpio_set_dir(BLACK_CIRCLE, GPIO_IN);
+  gpio_pull_up(BLACK_CIRCLE);
+
+  // E4 Button - Yellow Square
+  gpio_init(GREEN_CIRCLE);
+  gpio_set_dir(GREEN_CIRCLE, GPIO_IN);
+  gpio_pull_up(GREEN_CIRCLE);
+
   // One shared callback for both interrupts
   gpio_set_irq_enabled_with_callback(ENCODER_A, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
   gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(GREEN_SQUARE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(YELLOW_SQUARE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(BLUE_SQUARE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(YELLOW_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(BLACK_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(GREEN_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
 
   // Map LED to GPIO port, make it low
   gpio_init(LED_PIN);
