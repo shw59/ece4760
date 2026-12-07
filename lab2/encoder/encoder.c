@@ -15,9 +15,9 @@
 #include "pico/stdlib.h"
 #include "hardware/gpio.h"
 
-#define ENCODER_A 26
-#define ENCODER_B 27
-#define SW 28
+#define ENCODER_A 6
+#define ENCODER_B 7
+#define SW 8
 
 volatile bool b_value;
 volatile int count = 0; // counter for measuring orientation - +1 for clockwise, -1 for counter-clockwise
