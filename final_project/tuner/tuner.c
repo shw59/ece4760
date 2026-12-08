@@ -72,11 +72,12 @@
 
 // buttons
 #define GREEN_SQUARE 12  // E2
-#define YELLOW_SQUARE 27 // A2
+#define BLACK_CIRCLE 27  // A2
 #define BLUE_SQUARE 26   // D3
 #define YELLOW_CIRCLE 13 // G3
-#define BLACK_CIRCLE 14  // B3
+#define BLUE_CIRCLE 14   // B3
 #define GREEN_CIRCLE 15  // E4
+#define STOP_BUTTON 11   // disable motor
 
 // ==========================================
 // === sampling / plot parameters
@@ -159,8 +160,7 @@ typedef enum
 volatile TuneState state = LISTEN;
 const char *state_names[] = {"LISTEN", "MOVE", "SETTLE", "DONE"};
 
-// int dir_sign[6] = {+1, +1, +1, -1, -1, -1}; // set per your headstock
-#define IN_TUNE_CENTS 3.0f   // cent range to be considered in tune
+#define IN_TUNE_CENTS 1.0f   // cent range to be considered in tune
 #define MAX_CORR_CENTS 50.0f // safety clamp per move
 volatile bool pitch_ready = 0;
 uint32_t settle_start;
@@ -293,7 +293,7 @@ void gpio_callback(uint gpio, uint32_t events)
 
     string_idx = 0;
   }
-  else if (gpio == YELLOW_SQUARE)
+  else if (gpio == BLACK_CIRCLE)
   {
     if (now - last_button_us < BUTTON_DEBOUNCE_US)
       return;
@@ -317,7 +317,7 @@ void gpio_callback(uint gpio, uint32_t events)
 
     string_idx = 3;
   }
-  else if (gpio == BLACK_CIRCLE)
+  else if (gpio == BLUE_CIRCLE)
   {
     if (now - last_button_us < BUTTON_DEBOUNCE_US)
       return;
@@ -332,6 +332,15 @@ void gpio_callback(uint gpio, uint32_t events)
     last_button_us = now;
 
     string_idx = 5;
+  }
+  else if (gpio == STOP_BUTTON)
+  {
+    if (now - last_button_us < BUTTON_DEBOUNCE_US)
+      return;
+    last_button_us = now;
+
+    motor_enabled = 0;
+    motor_set_enabled(motor_enabled);
   }
 }
 
@@ -705,6 +714,11 @@ int main()
   gpio_set_dir(GREEN_CIRCLE, GPIO_IN);
   gpio_pull_up(GREEN_CIRCLE);
 
+  // E Stop Button - Red Circle
+  gpio_init(STOP_BUTTON);
+  gpio_set_dir(STOP_BUTTON, GPIO_IN);
+  gpio_pull_up(STOP_BUTTON);
+
   // One shared callback for both interrupts
   gpio_set_irq_enabled_with_callback(ENCODER_A, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
   gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
@@ -714,6 +728,7 @@ int main()
   gpio_set_irq_enabled(YELLOW_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLACK_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(GREEN_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(STOP_BUTTON, GPIO_IRQ_EDGE_FALL, true);
 
   // Map LED to GPIO port, make it low
   gpio_init(LED_PIN);

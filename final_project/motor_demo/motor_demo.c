@@ -50,7 +50,7 @@
 // === constants
 // ==========================================
 #define STEP_PHASE_DELAY 50 // 10kHz pulse frequency (us)
-#define DIR_SETUP_US 10 // delay after changing DIR before stepping
+#define DIR_SETUP_US 10     // delay after changing DIR before stepping
 #define PULSES_PER_CLICK 16 // microsteps per encoder click (tune this)
 
 // Software debouncing: edges closer together than this are ignored
@@ -60,18 +60,18 @@
 // ==========================================
 // === startup motor test (temporary)
 // ==========================================
-#define RUN_MOTOR_TEST 1 // set to 0 to skip the test
-#define TEST_PULSES_PER_REV 3200 // set to match pulse/rev dipswitch setting
+#define RUN_MOTOR_TEST 1         // set to 0 to skip the test
+#define TEST_PULSES_PER_REV 400  // set to match pulse/rev dipswitch setting
 #define TEST_HALF_PERIOD_US 1000 // delay of each high/low toggle of the pulse line
 
 // ==========================================
 // === shared data
 // ==========================================
-volatile int32_t count = 0; // encoder clicks (+ clockwise, - counter-clockwise)
-volatile int32_t dir = 0; // tracks current dirction motor is set to rotate
-volatile int32_t target = 0; // desired position in microsteps
+volatile int32_t count = 0;         // encoder clicks (+ clockwise, - counter-clockwise)
+volatile int32_t dir = 0;           // tracks current dirction motor is set to rotate
+volatile int32_t target = 0;        // desired position in microsteps
 volatile bool motor_enabled = true; // toggled by the button
-static int32_t position = 0; // tracks microsteps taken since program start
+static int32_t position = 0;        // tracks microsteps taken since program start
 
 // ==========================================
 // === motor helper functions
