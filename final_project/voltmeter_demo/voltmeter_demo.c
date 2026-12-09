@@ -3,12 +3,12 @@
  *
  * This demonstration sets a PWM duty cycle to a
  * user-specified value.
- * 
+ *
  * duty cycle percent = ticks / (WRAPVAL + 1)
- * 
+ *
  * 90% duty cycle corresponds to roughly 3V (90% of 3.3V) which is max voltage displayed on voltmeter
  * This corresponds to ticks ~ 5400
- * 
+ *
  * 45% duty cycle corresponds to roughly 1.5V (halfway on the voltmeter)
  * This corresponds to ticks ~ 2700
  *
@@ -40,6 +40,7 @@
 
 // Variable to hold PWM slice number
 uint slice_num;
+uint chan;
 
 // PWM duty cycle
 volatile int control;
@@ -54,7 +55,7 @@ void on_pwm_wrap()
     if (control != old_control)
     {
         old_control = control;
-        pwm_set_chan_level(slice_num, PWM_CHAN_A, control);
+        pwm_set_chan_level(slice_num, PWM_CHAN_B, control);
     }
 }
 
@@ -65,13 +66,13 @@ static PT_THREAD(protothread_serial(struct pt *pt))
     static int test_in;
     while (1)
     {
-        sprintf(pt_serial_out_buffer, "input a duty cycle (0-5400): ");
+        sprintf(pt_serial_out_buffer, "input a duty cycle (0-6000): ");
         serial_write;
         // spawn a thread to do the non-blocking serial read
         serial_read;
         // convert input string to number
         sscanf(pt_serial_in_buffer, "%d", &test_in);
-        if (test_in > 5400)
+        if (test_in > 6000)
             continue;
         else if (test_in < 0)
             continue;
@@ -95,6 +96,7 @@ int main()
 
     // Find out which PWM slice is connected to GPIO PWM_OUT (it's slice 2)
     slice_num = pwm_gpio_to_slice_num(PWM_OUT);
+    chan = pwm_gpio_to_channel(PWM_OUT); // add
 
     // Mask our slice's IRQ output into the PWM block's single interrupt line,
     // and register our interrupt handler
@@ -108,8 +110,8 @@ int main()
     pwm_set_clkdiv(slice_num, CLKDIV);
 
     // This sets duty cycle
-    pwm_set_chan_level(slice_num, PWM_CHAN_A, 1500);
-
+    // pwm_set_chan_level(slice_num, PWM_CHAN_B, 1500);
+    pwm_set_chan_level(slice_num, chan, control);
     // Start the channel
     pwm_set_mask_enabled((1u << slice_num));
 

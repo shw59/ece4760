@@ -43,6 +43,7 @@
 #include "hardware/dma.h"
 #include "hardware/sync.h"
 #include "hardware/clocks.h"
+#include "hardware/pwm.h"
 #include "hardware/irq.h"
 #include "hardware/gpio.h"
 #include "hardware/timer.h"
@@ -55,6 +56,23 @@
 // ==========================================
 // === pins
 // ==========================================
+
+// PWM wrap value and clock divide value
+// For a CPU rate of 150 MHz, this gives
+// a PWM frequency of 1 kHz.
+#define WRAPVAL 6000
+#define CLKDIV 25.0f
+// GPIO we're using for PWM
+#define PWM_OUT 5
+
+// Variable to hold PWM slice number
+uint slice_num;
+uint chan;
+
+// PWM duty cycle
+volatile int control;
+volatile int old_control;
+
 // microphone
 #define LED_PIN 25
 #define ADC_PIN 28
@@ -197,6 +215,37 @@ static struct repeating_timer sample_timer;
 // Display gain: how many times to magnify the signal around the DC bias
 #define DISPLAY_GAIN 6
 #define ADC_MID 2048
+// PWM interrupt service routine
+void on_pwm_wrap()
+{
+  // Clear the interrupt flag that brought us here
+  pwm_clear_irq(pwm_gpio_to_slice_num(PWM_OUT));
+  // Update duty cycle
+  if (control != old_control)
+  {
+    old_control = control;
+    pwm_set_chan_level(slice_num, PWM_CHAN_B, control);
+  }
+}
+#define METER_CENTER 3150      // duty level where needle is centered (calibrate this)
+#define METER_SPAN 3000        // counts from center to each end of the scale
+#define METER_FULL_CENTS 50.0f // cents error that moves the needle to the end
+
+static void meter_set_cents(float cents)
+{
+  if (cents > METER_FULL_CENTS)
+    cents = METER_FULL_CENTS;
+  if (cents < -METER_FULL_CENTS)
+    cents = -METER_FULL_CENTS;
+  int level = METER_CENTER + (int)(cents * (METER_SPAN / METER_FULL_CENTS));
+
+  if (level < 0)
+    level = 0;
+  if (level > WRAPVAL)
+    level = WRAPVAL;
+
+  pwm_set_chan_level(slice_num, PWM_CHAN_B, level);
+}
 
 static inline int adc_to_y(uint16_t v)
 {
@@ -566,7 +615,10 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
         {
           pitch = median(estimates, NUM_EST);
           err_cents = 1200.0f * log2f(pitch / pitch_arr[string_idx]); // error in cents comparing actual vs expected pitch
-          if (fabsf(err_cents) < IN_TUNE_CENTS)                       // within the error range of being in tune
+          // float err_cents = 1200.0f * log2f(pitch / expected_pitch);  // + = sharp, - = flat
+          meter_set_cents(err_cents);
+
+          if (fabsf(err_cents) < IN_TUNE_CENTS) // within the error range of being in tune
           {
             state = DONE; // done tuning
           }
@@ -690,9 +742,9 @@ int main()
   gpio_pull_up(GREEN_SQUARE);
 
   // A2 Button - Yellow Square
-  gpio_init(YELLOW_SQUARE);
-  gpio_set_dir(YELLOW_SQUARE, GPIO_IN);
-  gpio_pull_up(YELLOW_SQUARE);
+  gpio_init(BLACK_CIRCLE);
+  gpio_set_dir(BLACK_CIRCLE, GPIO_IN);
+  gpio_pull_up(BLACK_CIRCLE);
 
   // D3 Button - Blue Square
   gpio_init(BLUE_SQUARE);
@@ -705,9 +757,9 @@ int main()
   gpio_pull_up(YELLOW_CIRCLE);
 
   // B3 Button - Yellow Square
-  gpio_init(BLACK_CIRCLE);
-  gpio_set_dir(BLACK_CIRCLE, GPIO_IN);
-  gpio_pull_up(BLACK_CIRCLE);
+  gpio_init(BLUE_CIRCLE);
+  gpio_set_dir(BLUE_CIRCLE, GPIO_IN);
+  gpio_pull_up(BLUE_CIRCLE);
 
   // E4 Button - Yellow Square
   gpio_init(GREEN_CIRCLE);
@@ -723,10 +775,10 @@ int main()
   gpio_set_irq_enabled_with_callback(ENCODER_A, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
   gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(GREEN_SQUARE, GPIO_IRQ_EDGE_FALL, true);
-  gpio_set_irq_enabled(YELLOW_SQUARE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(BLACK_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLUE_SQUARE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(YELLOW_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
-  gpio_set_irq_enabled(BLACK_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(BLUE_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(GREEN_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(STOP_BUTTON, GPIO_IRQ_EDGE_FALL, true);
 
@@ -747,6 +799,30 @@ int main()
   // start core 1
   multicore_reset_core1();
   multicore_launch_core1(core1_entry);
+  // PWM
+  // Tell GPIO PWM_OUT that it is allocated to the PWM
+  gpio_set_function(PWM_OUT, GPIO_FUNC_PWM);
+
+  // Find out which PWM slice is connected to GPIO PWM_OUT (it's slice 2)
+  slice_num = pwm_gpio_to_slice_num(PWM_OUT);
+  chan = pwm_gpio_to_channel(PWM_OUT); // add
+
+  // Mask our slice's IRQ output into the PWM block's single interrupt line,
+  // and register our interrupt handler
+  // pwm_clear_irq(slice_num);
+  // pwm_set_irq_enabled(slice_num, true);
+  // irq_set_exclusive_handler(PWM_IRQ_WRAP, on_pwm_wrap);
+  // irq_set_enabled(PWM_IRQ_WRAP, true);
+
+  // This section configures the period of the PWM signals
+  pwm_set_wrap(slice_num, WRAPVAL);
+  pwm_set_clkdiv(slice_num, CLKDIV);
+
+  // This sets duty cycle
+  // pwm_set_chan_level(slice_num, PWM_CHAN_B, 1500);
+  pwm_set_chan_level(slice_num, chan, METER_CENTER);
+  // Start the channel
+  pwm_set_mask_enabled((1u << slice_num));
 
   // Add core 0 threads
   pt_add_thread(protothread_core_0);

@@ -50,6 +50,7 @@ target_link_libraries(  tuner
                         hardware_vreg
                         hardware_adc
                         hardware_timer
+                        hardware_pwm
                         hardware_irq
                         pico_sync)
                         
