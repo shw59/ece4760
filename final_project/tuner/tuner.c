@@ -74,7 +74,6 @@ volatile int control;
 volatile int old_control;
 
 // microphone
-#define LED_PIN 25
 #define ADC_PIN 28
 #define ADC_MUX 2
 
@@ -86,7 +85,7 @@ volatile int old_control;
 // encoder
 #define ENCODER_A 6
 #define ENCODER_B 7
-#define SW 8
+// #define SW 8
 
 // buttons
 #define GREEN_SQUARE 12  // E2
@@ -95,7 +94,18 @@ volatile int old_control;
 #define YELLOW_CIRCLE 13 // G3
 #define BLUE_CIRCLE 14   // B3
 #define GREEN_CIRCLE 15  // E4
-#define STOP_BUTTON 11   // disable motor
+#define STOP_BUTTON 8   // disable motor
+
+// LEDs
+#define LED_PIN 25
+#define E2_LED 0
+#define A2_LED 1
+#define D3_LED 9
+#define G3_LED 10
+#define B3_LED 11
+#define E4_LED 22
+// #define STOP_LED we don't have enough GPIOs rip
+int led_arr[6] = {E2_LED, A2_LED, D3_LED, G3_LED, B3_LED, E4_LED};
 
 // ==========================================
 // === sampling / plot parameters
@@ -125,7 +135,7 @@ volatile int old_control;
 
 // Software debouncing: edges closer together than this are ignored
 #define ENC_DEBOUNCE_US 2000     // encoder A (increase if you still see double counts)
-#define SW_DEBOUNCE_US 50000     // push button (50 ms)
+// #define SW_DEBOUNCE_US 50000     // push button (50 ms)
 #define BUTTON_DEBOUNCE_US 50000 // push buttons
 
 // ==========================================
@@ -302,7 +312,7 @@ static void step_once(bool desired_dir)
 void gpio_callback(uint gpio, uint32_t events)
 {
   static uint32_t last_a_us = 0;
-  static uint32_t last_sw_us = 0;
+  // static uint32_t last_sw_us = 0;
   static uint32_t last_button_us = 0;
 
   uint32_t now = time_us_32();
@@ -325,15 +335,15 @@ void gpio_callback(uint gpio, uint32_t events)
       target -= PULSES_PER_CLICK;
     }
   }
-  else if (gpio == SW)
-  {
-    if (now - last_sw_us < SW_DEBOUNCE_US)
-      return;
-    last_sw_us = now;
+  // else if (gpio == SW)
+  // {
+  //   if (now - last_sw_us < SW_DEBOUNCE_US)
+  //     return;
+  //   last_sw_us = now;
 
-    motor_enabled = !motor_enabled;
-    motor_set_enabled(motor_enabled);
-  }
+  //   motor_enabled = !motor_enabled;
+  //   motor_set_enabled(motor_enabled);
+  // }
   else if (gpio == GREEN_SQUARE)
   {
     if (now - last_button_us < BUTTON_DEBOUNCE_US)
@@ -388,8 +398,14 @@ void gpio_callback(uint gpio, uint32_t events)
       return;
     last_button_us = now;
 
-    motor_enabled = 0;
+    motor_enabled = !motor_enabled;
     motor_set_enabled(motor_enabled);
+  }
+
+  if (gpio == GREEN_SQUARE || gpio == BLACK_CIRCLE || gpio == BLUE_SQUARE || gpio == YELLOW_CIRCLE || gpio == BLUE_CIRCLE || gpio == GREEN_CIRCLE){
+    state = LISTEN; // switch to listen state to check tune again
+    est_idx = 0;
+    gpio_put(led_arr[string_idx], 1);
   }
 }
 
@@ -648,11 +664,11 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
       state = LISTEN; // switch to listen state to check tune again
       est_idx = 0;
     }
-    if (state == DONE && (time_us_32() - settle_start >= 5000000))
-    {
-      state = LISTEN; // switch to listen state to check tune again
-      est_idx = 0;
-    }
+    // if (state == DONE && (time_us_32() - settle_start >= 5000000))
+    // {
+    //   state = LISTEN; // switch to listen state to check tune again
+    //   est_idx = 0;
+    // }
   }
 
   PT_END(pt);
@@ -696,6 +712,31 @@ static PT_THREAD(protothread_motor(struct pt *pt))
   PT_END(pt);
 }
 
+// ==========================================
+// === led thread (runs on core 0)
+// ==========================================
+static PT_THREAD(protothread_leds(struct pt *pt))
+{
+  PT_BEGIN(pt);
+  static uint32_t last_toggle = 0;
+  static bool led_on = false;
+  while (1)
+  {
+    if (state == DONE)
+    {
+      gpio_put(led_arr[string_idx], 1);
+    }
+    else if (time_us_32() - last_toggle >= 250000)
+    {
+      last_toggle = time_us_32();
+      led_on = !led_on;
+      gpio_put(led_arr[string_idx], led_on); // blink
+    }
+    PT_YIELD(pt);
+  }
+  PT_END(pt);
+}
+
 // Entry point for core 1
 void core1_entry()
 {
@@ -732,9 +773,9 @@ int main()
   gpio_pull_up(ENCODER_B);
 
   // Encoder button
-  gpio_init(SW);
-  gpio_set_dir(SW, GPIO_IN);
-  gpio_pull_up(SW);
+  // gpio_init(SW);
+  // gpio_set_dir(SW, GPIO_IN);
+  // gpio_pull_up(SW);
 
   // E2 Button - Green Square
   gpio_init(GREEN_SQUARE);
@@ -773,7 +814,7 @@ int main()
 
   // One shared callback for both interrupts
   gpio_set_irq_enabled_with_callback(ENCODER_A, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
-  gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
+  // gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(GREEN_SQUARE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLACK_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLUE_SQUARE, GPIO_IRQ_EDGE_FALL, true);
@@ -786,6 +827,31 @@ int main()
   gpio_init(LED_PIN);
   gpio_set_dir(LED_PIN, GPIO_OUT);
   gpio_put(LED_PIN, 0);
+
+  // Initialize LED indicators per string
+  gpio_init(E2_LED);
+  gpio_set_dir(E2_LED, GPIO_OUT);
+  gpio_put(E2_LED, 0);
+
+  gpio_init(A2_LED);
+  gpio_set_dir(A2_LED, GPIO_OUT);
+  gpio_put(A2_LED, 0);
+
+  gpio_init(D3_LED);
+  gpio_set_dir(D3_LED, GPIO_OUT);
+  gpio_put(D3_LED, 0);
+
+  gpio_init(G3_LED);
+  gpio_set_dir(G3_LED, GPIO_OUT);
+  gpio_put(G3_LED, 0);
+
+  gpio_init(B3_LED);
+  gpio_set_dir(B3_LED, GPIO_OUT);
+  gpio_put(B3_LED, 0);
+
+  gpio_init(E4_LED);
+  gpio_set_dir(E4_LED, GPIO_OUT);
+  gpio_put(E4_LED, 0);
 
   // Start the display buffer at mid-scale (flat line)
   for (int k = 0; k < PLOT_WIDTH; k++)
@@ -827,6 +893,7 @@ int main()
   // Add core 0 threads
   pt_add_thread(protothread_core_0);
   pt_add_thread(protothread_motor);
+  pt_add_thread(protothread_leds);
 
   // Start scheduling core 0 threads
   pt_schedule_start;
