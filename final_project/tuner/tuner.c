@@ -85,7 +85,7 @@ volatile int old_control;
 // encoder
 #define ENCODER_A 6
 #define ENCODER_B 7
-// #define SW 8
+#define SW 8
 
 // buttons
 #define GREEN_SQUARE 12  // E2
@@ -94,7 +94,7 @@ volatile int old_control;
 #define YELLOW_CIRCLE 13 // G3
 #define BLUE_CIRCLE 14   // B3
 #define GREEN_CIRCLE 15  // E4
-#define STOP_BUTTON 8   // disable motor
+// #define STOP_BUTTON 8   // disable motor
 
 // LEDs
 #define LED_PIN 25
@@ -135,7 +135,7 @@ int led_arr[6] = {E2_LED, A2_LED, D3_LED, G3_LED, B3_LED, E4_LED};
 
 // Software debouncing: edges closer together than this are ignored
 #define ENC_DEBOUNCE_US 2000     // encoder A (increase if you still see double counts)
-// #define SW_DEBOUNCE_US 50000     // push button (50 ms)
+#define SW_DEBOUNCE_US 50000     // push button (50 ms)
 #define BUTTON_DEBOUNCE_US 50000 // push buttons
 
 // ==========================================
@@ -312,7 +312,7 @@ static void step_once(bool desired_dir)
 void gpio_callback(uint gpio, uint32_t events)
 {
   static uint32_t last_a_us = 0;
-  // static uint32_t last_sw_us = 0;
+  static uint32_t last_sw_us = 0;
   static uint32_t last_button_us = 0;
 
   uint32_t now = time_us_32();
@@ -335,15 +335,15 @@ void gpio_callback(uint gpio, uint32_t events)
       target -= PULSES_PER_CLICK;
     }
   }
-  // else if (gpio == SW)
-  // {
-  //   if (now - last_sw_us < SW_DEBOUNCE_US)
-  //     return;
-  //   last_sw_us = now;
+  else if (gpio == SW)
+  {
+    if (now - last_sw_us < SW_DEBOUNCE_US)
+      return;
+    last_sw_us = now;
 
-  //   motor_enabled = !motor_enabled;
-  //   motor_set_enabled(motor_enabled);
-  // }
+    motor_enabled = !motor_enabled;
+    motor_set_enabled(motor_enabled);
+  }
   else if (gpio == GREEN_SQUARE)
   {
     if (now - last_button_us < BUTTON_DEBOUNCE_US)
@@ -392,15 +392,15 @@ void gpio_callback(uint gpio, uint32_t events)
 
     string_idx = 5;
   }
-  else if (gpio == STOP_BUTTON)
-  {
-    if (now - last_button_us < BUTTON_DEBOUNCE_US)
-      return;
-    last_button_us = now;
+  // else if (gpio == STOP_BUTTON)
+  // {
+  //   if (now - last_button_us < BUTTON_DEBOUNCE_US)
+  //     return;
+  //   last_button_us = now;
 
-    motor_enabled = !motor_enabled;
-    motor_set_enabled(motor_enabled);
-  }
+  //   motor_enabled = !motor_enabled;
+  //   motor_set_enabled(motor_enabled);
+  // }
 
   if (gpio == GREEN_SQUARE || gpio == BLACK_CIRCLE || gpio == BLUE_SQUARE || gpio == YELLOW_CIRCLE || gpio == BLUE_CIRCLE || gpio == GREEN_CIRCLE){
     state = LISTEN; // switch to listen state to check tune again
@@ -519,10 +519,10 @@ static PT_THREAD(protothread_draw(struct pt *pt))
     drawTextAscii(10, 10, exp_pitch_str, WHITE, BLACK);
     drawTextAscii(10, 22, pitch_str, WHITE, BLACK);
     drawTextAscii(10, 34, pitch_status_str, WHITE, BLACK);
-    drawTextAscii(10, 46, status_str, WHITE, BLACK);
+    drawTextAscii(10, 46, status_str, motor_enabled ? GREEN : RED, BLACK);
     // drawTextAscii(10, 58, periodicity_str, WHITE, BLACK);
     drawTextAscii(10, 58, count_str, WHITE, BLACK);
-    drawTextAscii(10, 70, cent_str, motor_enabled ? GREEN : RED, BLACK);
+    drawTextAscii(10, 70, cent_str, WHITE, BLACK);
 
     // drawTextAscii(10, 10, title_str, WHITE, BLACK);
     // drawTextAscii(10, 22, info_str, WHITE, BLACK);
@@ -773,9 +773,9 @@ int main()
   gpio_pull_up(ENCODER_B);
 
   // Encoder button
-  // gpio_init(SW);
-  // gpio_set_dir(SW, GPIO_IN);
-  // gpio_pull_up(SW);
+  gpio_init(SW);
+  gpio_set_dir(SW, GPIO_IN);
+  gpio_pull_up(SW);
 
   // E2 Button - Green Square
   gpio_init(GREEN_SQUARE);
@@ -808,20 +808,20 @@ int main()
   gpio_pull_up(GREEN_CIRCLE);
 
   // E Stop Button - Red Circle
-  gpio_init(STOP_BUTTON);
-  gpio_set_dir(STOP_BUTTON, GPIO_IN);
-  gpio_pull_up(STOP_BUTTON);
+  // gpio_init(STOP_BUTTON);
+  // gpio_set_dir(STOP_BUTTON, GPIO_IN);
+  // gpio_pull_up(STOP_BUTTON);
 
   // One shared callback for both interrupts
   gpio_set_irq_enabled_with_callback(ENCODER_A, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
-  // gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
+  gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(GREEN_SQUARE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLACK_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLUE_SQUARE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(YELLOW_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLUE_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(GREEN_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
-  gpio_set_irq_enabled(STOP_BUTTON, GPIO_IRQ_EDGE_FALL, true);
+  // gpio_set_irq_enabled(STOP_BUTTON, GPIO_IRQ_EDGE_FALL, true);
 
   // Map LED to GPIO port, make it low
   gpio_init(LED_PIN);
