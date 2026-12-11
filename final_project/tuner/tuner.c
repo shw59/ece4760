@@ -76,7 +76,7 @@ volatile int old_control;
 // microphone
 #define ADC_PIN 28
 #define ADC_MUX 2
-
+#define PWM_OUT 5
 // motor
 #define PUL_PIN 4
 #define DIR_PIN 3
@@ -402,7 +402,8 @@ void gpio_callback(uint gpio, uint32_t events)
   //   motor_set_enabled(motor_enabled);
   // }
 
-  if (gpio == GREEN_SQUARE || gpio == BLACK_CIRCLE || gpio == BLUE_SQUARE || gpio == YELLOW_CIRCLE || gpio == BLUE_CIRCLE || gpio == GREEN_CIRCLE){
+  if (gpio == GREEN_SQUARE || gpio == BLACK_CIRCLE || gpio == BLUE_SQUARE || gpio == YELLOW_CIRCLE || gpio == BLUE_CIRCLE || gpio == GREEN_CIRCLE)
+  {
     state = LISTEN; // switch to listen state to check tune again
     est_idx = 0;
     gpio_put(led_arr[string_idx], 1);
