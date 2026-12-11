@@ -26,7 +26,41 @@
   <p> talk about the bird-song lab and wanting to do something musical and already having a guitar on-hand
   </p>
 
-  <h2>Math</h2>
+  <h2>Background Math</h2>
+  <p>
+    The YIN algorithm, the pitch detection algorithm we chose for this project, is a popular time-domain algorithm for
+    estimating pitch/fundamental frequency of an audio signal by sliding a waveform against a shifted version of itself
+    and finding the shift where the two match most closely, improving upon the standard autocorrelation method.
+  </p>
+  <p>
+    Here is a brief overview of how the algorithm works in steps: </p>
+  <ol>
+    <li>Standard Autocorrelation method. The autocorrelation function measures how much a signal relates to a shifted
+      version of itself and is defined as the sum of the product of a signal and the shifted copy of itself. The greater
+      this sum is, the greater the match is. This presents two issues: the lower limit is too low and the upper limit is
+      too high. With shift/lag of 0 and, the difference is 0, so it produces a peak that can be chosen instead of the
+      first true period peak and results in high frequency or octave-up error if the lower limit is set close to 0.
+      Since audio signals are never perfectly periodic due to variations in the audo, a dip at 2 or 3 times the true
+      period (2T or 3T where T is the period) can be actually end up being much deeper than that of the original peak
+      (at T). As a result, the algorithm might output a pitch of a lower octave than expected.</li>
+    <li>Difference Function</li>. This function paves the way to solving the two issues in regards to standard
+    autocorrelation. This function measures the squared differences between each window of samples to its shifted copy
+    and sums them all together.
+    <li>Cumulative Mean Normalized Difference Function (CMNDF)</li> This function normalizes the every difference by the
+    average of the shorter-shift values and sets the value at shift 0 to be 1. CMNDF not only fixes the first issue in
+    preventing the algo from picking high octave errors due to zero-lag but also prepares for the next step in the
+    process by standardizing such that these raw differences that are dependent on amplitude (noise) are centered around
+    1. That way, the algo will be able to pick a pitch regardless of how loud or quiet the audio signal is.
+    <li>Absolute Threshold</li> This function applies a threshold where the algo will pick the first dip in lags that
+    drop below this threshold to find the first full cycle of a repeating wave, defining the true fundamental pitch.
+    Applying this threshold fixes the second issue such that it sets a fixed cutoff, preventing it from searching
+    through more repeating periods.
+
+    <li>Parabolic Interpolation</li>
+
+  </ol>
+
+
 
   <h2>Logic</h2>
 
