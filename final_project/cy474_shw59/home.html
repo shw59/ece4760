@@ -108,7 +108,7 @@
     expected/actual pitch, motor enable status, and cent error in real time.
   </p>
 
-  <p>The most tricky and complicated parts in writing the program was definitely merging both the pitch detection and
+  <p>The most tricky and complicated part in writing this program was definitely merging both the pitch detection and
     the motor stepping logic together. We not only had to ensure that we calculated each string's steps per cent
     correctly and was turning in reaction to a given pitch, we also had to worry about the motor turning only when it
     has to and to the right pitch. We did not want the motor to keep listening and adjusting the entire plucked string's
@@ -138,11 +138,14 @@
     and needle position on the voltmeter. To tune, the user can simply press the button associated with the desired
     string to tune and the LED for that string will start blinking. The user will know whether the string is in-tune
     from the respective LED where blinking indicates out-of-tune and a solid light indicates in-tune indicators
-    re-pluck. To ensure that this tuner considers many kinds of users, the tuner also features a voltmeter display and a
+    re-pluck. The user can also rotate the motor in either direction manually for debugging and calibration purposes by
+    turning the encoder button.
+    To ensure that this tuner considers many kinds of users, the tuner also features a voltmeter display and a
     VGA monitor to accommodate. Display buttons were chosen to be high-contrast compared to the white breadboard and the
     encoder button, which executes the emergency stop mechanism upon a press, has a different design to differentiate it
     from the tuning buttons. For those who are more accustomed to traditional tuning apps, the tuning status is also
-    indicated through needle positions on a voltmeter. Finally, the VGA display writes out the expected/actual pitch in
+    indicated through needle positions on a voltmeter, showing whether the plucked note is too flat, too sharp, or
+    in-tune. Finally, the VGA display writes out the expected/actual pitch in
     Hertz, the cent error, motor enabled status, and the tuning state.
 
   <h1>Conclusions</h1>
