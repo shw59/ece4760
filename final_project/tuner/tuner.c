@@ -69,10 +69,6 @@
 uint slice_num;
 uint chan;
 
-// PWM duty cycle
-volatile int control;
-volatile int old_control;
-
 // microphone
 #define ADC_PIN 28
 #define ADC_MUX 2
@@ -175,7 +171,7 @@ volatile uint16_t latest_sample = 0;
 float pitch_arr[6] = {E2_PITCH, A2_PITCH, D3_PITCH, G3_PITCH, B3_PITCH, E4_PITCH};
 int string_idx = 4; // index for pitch array where 0 is E2 and 5 is E4
 const char *pitch_names[] = {"E2", "A2", "D3", "G3", "B3", "E4"};
-volatile float pitch = -1;
+volatile float pitch = -1; // variable used for pitch heard
 
 typedef enum
 {
@@ -211,9 +207,6 @@ float steps_arr[6] = {E2_STEPS, A2_STEPS, D3_STEPS, G3_STEPS, B3_STEPS, E4_STEPS
 volatile float periodicity = 0; // periodicity is how often waveform repeats itself (period) and used to find fundamental freq
 #define PROB_GATE 0.90f         // lower limit to help check whether pitch is stable (higher periodicity indicates more stability and consistency in period)
 
-// Manual/Automatic mode
-volatile bool manual = false;
-
 // Cents
 volatile float err_cents = 0;
 
@@ -225,22 +218,12 @@ static struct repeating_timer sample_timer;
 // Display gain: how many times to magnify the signal around the DC bias
 #define DISPLAY_GAIN 6
 #define ADC_MID 2048
-// PWM interrupt service routine
-void on_pwm_wrap()
-{
-  // Clear the interrupt flag that brought us here
-  pwm_clear_irq(pwm_gpio_to_slice_num(PWM_OUT));
-  // Update duty cycle
-  if (control != old_control)
-  {
-    old_control = control;
-    pwm_set_chan_level(slice_num, PWM_CHAN_B, control);
-  }
-}
+
 #define METER_CENTER 3150      // duty level where needle is centered (calibrate this)
 #define METER_SPAN 3000        // counts from center to each end of the scale
 #define METER_FULL_CENTS 50.0f // cents error that moves the needle to the end
 
+// Set needle on the voltmeter
 static void meter_set_cents(float cents)
 {
   if (cents > METER_FULL_CENTS)
@@ -257,6 +240,7 @@ static void meter_set_cents(float cents)
   pwm_set_chan_level(slice_num, PWM_CHAN_B, level);
 }
 
+// Convert ADC value to a y-value for the VGA plot
 static inline int adc_to_y(uint16_t v)
 {
   int centered = ((int)v - ADC_MID) * DISPLAY_GAIN; // zero-centered, magnified
@@ -325,17 +309,17 @@ void gpio_callback(uint gpio, uint32_t events)
     last_a_us = now;
 
     if (gpio_get(ENCODER_B))
-    { // clockwise
+    { // turn motor clockwise
       count += 1;
       target += PULSES_PER_CLICK;
     }
     else
-    { // counter-clockwise
+    { // turn motor counter-clockwise
       count -= 1;
       target -= PULSES_PER_CLICK;
     }
   }
-  else if (gpio == SW)
+  else if (gpio == SW) // E-stop mechanism
   {
     if (now - last_sw_us < SW_DEBOUNCE_US)
       return;
@@ -392,16 +376,8 @@ void gpio_callback(uint gpio, uint32_t events)
 
     string_idx = 5;
   }
-  // else if (gpio == STOP_BUTTON)
-  // {
-  //   if (now - last_button_us < BUTTON_DEBOUNCE_US)
-  //     return;
-  //   last_button_us = now;
 
-  //   motor_enabled = !motor_enabled;
-  //   motor_set_enabled(motor_enabled);
-  // }
-
+  // if tuning button is pressed
   if (gpio == GREEN_SQUARE || gpio == BLACK_CIRCLE || gpio == BLUE_SQUARE || gpio == YELLOW_CIRCLE || gpio == BLUE_CIRCLE || gpio == GREEN_CIRCLE)
   {
     state = LISTEN; // switch to listen state to check tune again
@@ -502,51 +478,29 @@ static PT_THREAD(protothread_draw(struct pt *pt))
     drawAxes();
 
     // Draw text
-    // sprintf(title_str, "Mic signal: %d Hz, %d ms window",
-    //         SAMPLE_RATE_HZ / THRESHOLD,
-    //         (int)((1000L * PLOT_WIDTH * THRESHOLD) / SAMPLE_RATE_HZ));
-
-    // sprintf(info_str, "Latest ADC: %d", (int)latest_sample);
-
     sprintf(exp_pitch_str, "Expected Pitch (%s): %f", pitch_names[string_idx], pitch_arr[string_idx]);
     sprintf(pitch_str, "Actual Pitch: %f", pitch);
-    // sprintf(pitch_status_str, state == LISTEN ? "PITCH: WAITING" : "PITCH: READY");
     sprintf(pitch_status_str, "STATE: %s", state_names[state]);
     sprintf(status_str, motor_enabled ? "Motor: ENABLED" : "Motor: DISABLED");
     sprintf(count_str, "Encoder Step Count: %ld", (long)count);
     sprintf(cent_str, "Error in Cents: %f", err_cents);
 
-    // printf("%u\n", latest_sample);
     drawTextAscii(10, 10, exp_pitch_str, WHITE, BLACK);
     drawTextAscii(10, 22, pitch_str, WHITE, BLACK);
     drawTextAscii(10, 34, pitch_status_str, WHITE, BLACK);
     drawTextAscii(10, 46, status_str, motor_enabled ? GREEN : RED, BLACK);
-    // drawTextAscii(10, 58, periodicity_str, WHITE, BLACK);
     drawTextAscii(10, 58, count_str, WHITE, BLACK);
     drawTextAscii(10, 70, cent_str, WHITE, BLACK);
-
-    // drawTextAscii(10, 10, title_str, WHITE, BLACK);
-    // drawTextAscii(10, 22, info_str, WHITE, BLACK);
-    // drawTextAscii(10, 34, exp_pitch_str, WHITE, BLACK);
-    // drawTextAscii(10, 46, pitch_str, WHITE, BLACK);
-    // // drawTextAscii(10, 58, periodicity_str, WHITE, BLACK);
-    // drawTextAscii(10, 58, pitch_status_str, WHITE, BLACK);
-    // drawTextAscii(10, 70, status_str, motor_enabled ? GREEN : RED, BLACK);
-    // drawTextAscii(10, 82, count_str, WHITE, BLACK);
-    // drawTextAscii(10, 94, cent_str, WHITE, BLACK);
 
     // Plot data oldest-->newest
     start = head;
     int y_prev = adc_to_y(mic_buf[start]);
     for (i = 0; i < PLOT_WIDTH; i++)
     {
-      // drawLine(LEFT_EDGE + i - 1, y_prev, LEFT_EDGE + i, adc_to_y(mic_buf[start]), GREEN);
-      // y_prev = adc_to_y(mic_buf[start]);
       int y = adc_to_y(mic_buf[start]);
       if (i > 0)
         drawLine(LEFT_EDGE + i - 1, y_prev, LEFT_EDGE + i, y, GREEN);
       y_prev = y;
-      // drawPixel(LEFT_EDGE + i, adc_to_y(mic_buf[start]), GREEN);
       start = ((start + 1) == PLOT_WIDTH) ? 0 : (start + 1); // next value in the data array
     }
   }
@@ -593,8 +547,6 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
 
   while (1)
   {
-    // toggle gpio 25
-    // gpio_put(LED_PIN, !gpio_get(LED_PIN));
     PT_YIELD_UNTIL(pt, yin_ready);
 
     YinOut out = yin_algorithm(&yin, yin_buf);
@@ -602,18 +554,7 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
     yin_ready = false; // re-arm: ISR starts filling again
 
     if (state == LISTEN && out.pitch > 0 && out.periodicity > PROB_GATE)
-    // if (out.pitch != -1 && pitch_ready == 0)
     {
-      // for testing, test this piece of code first and then comment this and uncomment the second piece of code
-      // pitch = out.pitch;
-      // periodicity = out.periodicity;
-      // // figure out error in cents
-      // float c = fminf(fmaxf(-err_cents, -MAX_CORR_CENTS), MAX_CORR_CENTS);          // [-max, max] for safety
-      // int32_t correction = (int32_t)(c * steps_arr[string_idx] * PULSES_PER_CLICK); // * dir_sign[string_idx];
-      // target = position + correction;                                               // relative move
-      // state = MOVE;
-
-      // UNCOMMENT WHEN TEST DONE... THIS WILL ESTIMATE
       estimates[est_idx++] = out.pitch; // store pitch in estimates array
 
       if (est_idx == NUM_EST) // once reach max number of estimates recorded
@@ -632,7 +573,6 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
         {
           pitch = median(estimates, NUM_EST);
           err_cents = 1200.0f * log2f(pitch / pitch_arr[string_idx]); // error in cents comparing actual vs expected pitch
-          // float err_cents = 1200.0f * log2f(pitch / expected_pitch);  // + = sharp, - = flat
           meter_set_cents(err_cents);
 
           if (fabsf(err_cents) < IN_TUNE_CENTS) // within the error range of being in tune
@@ -649,15 +589,6 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
         }
 
         est_idx = 0;
-
-        // printf("\nd': %f", yin.min_diff);
-        // printf("\ntau: %f", yin.min_tau);
-        // printf("d': %.4f  tau: %d  pitch: %.2f\n", yin.min_diff, yin.min_tau, pitch);
-
-        // WIP need to translate cent error into correct motor correction
-        // pegs turn diff directions to tighten or loosen depending on which side of the headstock
-        // need to characterize rough steps/cent for each string
-        // if tuning down, may need to overshoot because tension settles well when string is tightening
       }
     }
     if (state == SETTLE && (time_us_32() - settle_start >= 300000)) // settle for 300 milliseconds
@@ -665,11 +596,6 @@ static PT_THREAD(protothread_core_0(struct pt *pt))
       state = LISTEN; // switch to listen state to check tune again
       est_idx = 0;
     }
-    // if (state == DONE && (time_us_32() - settle_start >= 5000000))
-    // {
-    //   state = LISTEN; // switch to listen state to check tune again
-    //   est_idx = 0;
-    // }
   }
 
   PT_END(pt);
@@ -703,9 +629,10 @@ static PT_THREAD(protothread_motor(struct pt *pt))
       step_once(desired_dir);
       position += desired_dir ? 1 : -1;
 
-      if (!manual && position == target && state == MOVE)
+      // if target reached
+      if (position == target && state == MOVE)
       {
-        state = SETTLE;
+        state = SETTLE; // make the motor pause
         settle_start = time_us_32();
       }
     }
@@ -723,11 +650,11 @@ static PT_THREAD(protothread_leds(struct pt *pt))
   static bool led_on = false;
   while (1)
   {
-    if (state == DONE)
+    if (state == DONE) // turn on led
     {
       gpio_put(led_arr[string_idx], 1);
     }
-    else if (time_us_32() - last_toggle >= 250000)
+    else if (time_us_32() - last_toggle >= 250000) // led blinking
     {
       last_toggle = time_us_32();
       led_on = !led_on;
@@ -808,11 +735,6 @@ int main()
   gpio_set_dir(GREEN_CIRCLE, GPIO_IN);
   gpio_pull_up(GREEN_CIRCLE);
 
-  // E Stop Button - Red Circle
-  // gpio_init(STOP_BUTTON);
-  // gpio_set_dir(STOP_BUTTON, GPIO_IN);
-  // gpio_pull_up(STOP_BUTTON);
-
   // One shared callback for both interrupts
   gpio_set_irq_enabled_with_callback(ENCODER_A, GPIO_IRQ_EDGE_FALL, true, &gpio_callback);
   gpio_set_irq_enabled(SW, GPIO_IRQ_EDGE_FALL, true);
@@ -822,7 +744,6 @@ int main()
   gpio_set_irq_enabled(YELLOW_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(BLUE_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
   gpio_set_irq_enabled(GREEN_CIRCLE, GPIO_IRQ_EDGE_FALL, true);
-  // gpio_set_irq_enabled(STOP_BUTTON, GPIO_IRQ_EDGE_FALL, true);
 
   // Map LED to GPIO port, make it low
   gpio_init(LED_PIN);
@@ -874,19 +795,11 @@ int main()
   slice_num = pwm_gpio_to_slice_num(PWM_OUT);
   chan = pwm_gpio_to_channel(PWM_OUT); // add
 
-  // Mask our slice's IRQ output into the PWM block's single interrupt line,
-  // and register our interrupt handler
-  // pwm_clear_irq(slice_num);
-  // pwm_set_irq_enabled(slice_num, true);
-  // irq_set_exclusive_handler(PWM_IRQ_WRAP, on_pwm_wrap);
-  // irq_set_enabled(PWM_IRQ_WRAP, true);
-
   // This section configures the period of the PWM signals
   pwm_set_wrap(slice_num, WRAPVAL);
   pwm_set_clkdiv(slice_num, CLKDIV);
 
   // This sets duty cycle
-  // pwm_set_chan_level(slice_num, PWM_CHAN_B, 1500);
   pwm_set_chan_level(slice_num, chan, METER_CENTER);
   // Start the channel
   pwm_set_mask_enabled((1u << slice_num));

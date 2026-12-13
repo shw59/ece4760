@@ -9,17 +9,17 @@ typedef struct
   float *diff;         // d_t difference function
   float *cmndf_diff;   // d'_t difference function
   float abs_threshold; // absolute threshold (step 4 in paper)
-  float periodicity;   //
+  float periodicity;   // how repeatable waveform is (confidence)
   int16_t tau_max;     // max lag size
   int16_t min_tau;
   float min_diff;
-} Yin;
+} Yin; // intermediate YIN output
 
 typedef struct
 {
   float periodicity;
   float pitch;
-} YinOut;
+} YinOut; // output of the YIN algorithm
 
 YinOut yin_algorithm(Yin *yin, int16_t *samples);
 

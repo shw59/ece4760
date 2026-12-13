@@ -1,5 +1,3 @@
-// include FFT library
-// #include "f_Audio_FFT/pt_cornell_rp2040_v1_4.h"
 // include standard libraries
 #include "stdlib.h"
 #include <stdio.h>
@@ -114,16 +112,14 @@ void yin_diff(Yin *yin, int16_t *x)
         {
             sum = x[j] - x[j + tau];
             yin->diff[tau] += sum * sum;
-            // yin->cmndf_diff[tau] += sum * sum;
         }
-        yin->cmndf_diff[tau] = yin->diff[tau]; // copy once per tau
+        yin->cmndf_diff[tau] = yin->diff[tau];
     }
 }
 
 // Cumulative Mean Normalized Difference Function (Step 3)
 void yin_cmndf(Yin *yin)
 {
-
     // replacing diff function with CMD function d'
     float sum;
     yin->cmndf_diff[0] = 1.0f;
@@ -131,7 +127,6 @@ void yin_cmndf(Yin *yin)
     for (int tau = 1; tau < yin->tau_max; tau++)
     {
         sum += yin->cmndf_diff[tau];
-        // yin->cmndf_diff[tau] *= (tau / sum);
         yin->cmndf_diff[tau] = (sum > 0.0f) ? yin->cmndf_diff[tau] * tau / sum : 1.0f;
     }
 }
@@ -228,6 +223,7 @@ float yin_parabolic(Yin *yin, int16_t tau_est)
     return interpolated_tau;
 }
 
+// Initializes the YIN algorithm
 Yin yin_init(int16_t sample_size, int16_t W, float threshold, int16_t tau_max)
 {
     Yin yin;
@@ -241,7 +237,7 @@ Yin yin_init(int16_t sample_size, int16_t W, float threshold, int16_t tau_max)
     yin.diff = (float *)malloc(sizeof(float) * W);
     yin.cmndf_diff = (float *)malloc(sizeof(float) * W);
 
-    for (int i = 0; i < W; i++)
+    for (int i = 0; i < W; i++) // instantiate all to 0
     {
         yin.diff[i] = 0;
         yin.cmndf_diff[i] = 0;
@@ -258,7 +254,7 @@ YinOut yin_algorithm(Yin *yin, int16_t *samples)
 
     int16_t tau_est = yin_threshold(yin);
     float pitch = -1;
-    if (tau_est != -1)
+    if (tau_est != -1) // if detected a viable shift
     {
         pitch = YIN_FS / yin_parabolic(yin, tau_est);
     }

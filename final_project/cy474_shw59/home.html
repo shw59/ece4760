@@ -44,37 +44,38 @@
       Since audio signals are never perfectly periodic due to variations in the audo, a dip at 2 or 3 times the true
       period (2T or 3T where T is the period) can be actually end up being much deeper than that of the original peak
       (at T). As a result, the algorithm might output a pitch of a lower octave than expected.</li>
-    <li>Difference Function</li> This function paves the way to solving the two issues in regards to standard
-    autocorrelation. This function measures the squared differences between each window of samples to its shifted copy
-    and sums them all together.
-    <li>Cumulative Mean Normalized Difference Function (CMNDF)</li> This function normalizes the every difference by the
-    average of the shorter-shift values and sets the value at shift 0 to be 1. CMNDF not only fixes the first issue in
-    preventing the algo from picking high octave errors due to zero-lag but also prepares for the next step in the
-    process by standardizing such that these raw differences that are dependent on amplitude (noise) are centered around
-    1. That way, the algo will be able to pick a pitch regardless of how loud or quiet the audio signal is.
-    <li>Absolute Threshold</li> This function applies a threshold where the algo will pick the first dip in lags that
-    drop below this threshold to find the first full cycle of a repeating wave, defining the true fundamental pitch.
-    Applying this threshold fixes the second issue such that it sets a fixed cutoff, preventing it from searching
-    through more repeating periods.
-    <li>Parabolic Interpolation</li> When running the algorithm, audio signals are sampled in discrete intervals which
-    means that the true period is rarely a whole number. So when the algorithm picks the lowest integer shift, it could
-    introduce quantization error and output pitches that are several cents or frequencies off. This makes rounding
-    errors huge. Parabolic interpolation refines this by taking the lowest shift sample and its two nearest
-    neighbors, fitting a parabola through these three points, finding the parabola’s minimum point, and return the sum
-    of the estimated shift value and the x-value of the minimum point, representing the fractional part of the shift
-    prior to rounding. Note that this interpolation is done on the raw, unnormalized difference function to prevent
-    introducing bias that the CMNDF would add (as normalization shifts the minimum from the true period).
+    <li>Difference Function. This function paves the way to solving the two issues in regards to standard
+      autocorrelation. This function measures the squared differences between each window of samples to its shifted copy
+      and sums them all together.</li>
+    <li>Cumulative Mean Normalized Difference Function (CMNDF). This function normalizes the every difference by the
+      average of the shorter-shift values and sets the value at shift 0 to be 1. CMNDF not only fixes the first issue in
+      preventing the algo from picking high octave errors due to zero-lag but also prepares for the next step in the
+      process by standardizing such that these raw differences that are dependent on amplitude (noise) are centered
+      around
+      1. That way, the algo will be able to pick a pitch regardless of how loud or quiet the audio signal is.</li>
+    <li>Absolute Threshold. This function applies a threshold where the algo will pick the first dip in lags that
+      drop below this threshold to find the first full cycle of a repeating wave, defining the true fundamental pitch.
+      Applying this threshold fixes the second issue such that it sets a fixed cutoff, preventing it from searching
+      through more repeating periods.</li>
+    <li>Parabolic Interpolation. When running the algorithm, audio signals are sampled in discrete intervals which
+      means that the true period is rarely a whole number. So when the algorithm picks the lowest integer shift, it
+      could
+      introduce quantization error and output pitches that are several cents or frequencies off. This makes rounding
+      errors huge. Parabolic interpolation refines this by taking the lowest shift sample and its two nearest
+      neighbors, fitting a parabola through these three points, finding the parabola’s minimum point, and return the sum
+      of the estimated shift value and the x-value of the minimum point, representing the fractional part of the shift
+      prior to rounding. Note that this interpolation is done on the raw, unnormalized difference function to prevent
+      introducing bias that the CMNDF would add (as normalization shifts the minimum from the true period).</li>
+  </ol>
+  <h3>Motor Steps Per Cent</h3>
 
-    <h3>Motor Steps Per Cent</h3>
-
-    <!--    Cents Steps 12800
+  <!--    Cents Steps 12800
         E2	16.67	20
         A2	16.67	24
         D3	16.67	24
         G3	16.67	63
         B3	16.67	42 
         E4  16.67 68 -->
-  </ol>
 
   <h2>Logic</h2>
 
@@ -87,7 +88,7 @@
     IN_TUNE_CENTS to 1 which meant that the pitch was oftentimes closer to the expected pitch but took more plucks for
     the motor to step there. Decreasing IN_TUNE_CENTS would mean more accuracy at a cost of tuning efficiency. </p>
 
-  <h2>Patents and Copyrights</h2>
+  <h2>Patents and Copyrights</h2> <!--can just say in one sentence if none -->
 
   <h1>Program/Hardware Design</h1>
 
@@ -95,7 +96,10 @@
   <p>
     Our program is built using three modules: the VGA module, which is used to display information on the VGA monitor,
     the YIN module, which hosts the pitch detection logic, and the main module that encapsulates, instantiates, and runs
-    all the modules and the logic.
+    all the modules and the logic. When implementing the YIN algorithm from the paper, we utilized a git repository as a
+    complementary resource to the paper to thoroughly understand what the paper's intention was (especially the absolute
+    threshold and the parabolic interpolation steps) and as a stepping stone.
+    Both are linked in the appendix.
   </p>
   <p>
     Our main module orchestrates the logic via two cores. Core 0 runs the majority of the threads and interrupts each
@@ -104,13 +108,54 @@
     expected/actual pitch, motor enable status, and cent error in real time.
   </p>
 
+  <p>The most tricky and complicated parts in writing the program was definitely merging both the pitch detection and
+    the motor stepping logic together. We not only had to ensure that we calculated each string's steps per cent
+    correctly and was turning in reaction to a given pitch, we also had to worry about the motor turning only when it
+    has to and to the right pitch. We did not want the motor to keep listening and adjusting the entire plucked string's
+    harmonic when it already heard a pitch which is exactly why we had imposed a state machine for the tuning mechanism.
+    This state machine also acts like a safety mechanism, preventing the motor from turning nonstop. Additionally, when
+    testing earlier iterations of the code, the system would occassionally detect sharper pitches from the first instant
+    of the first pluck which would prove problematic had we not utilized the periodicity statistic from the YIN
+    algorithm which determines how much the waveform repeats and essentially is a stability score, rejecting
+    unstable/inconsistent pitches. It also seemed to affected by external noise (such as accidental bumps while
+    plucking). To solve this, we took the median of five samples of pitches (with a range of less than 10 cents between
+    the lowest and highest pitch) to ensure the consecutive pitches heard are agreeable with eachother and potentially
+    ignore "bad" pitches from external noise. Note, we did not calculate the mean to avoid outliers. </p>
+
   <h2>Hardware Design</h2>
 
-  <h2></h2>
 
   <h1>Results</h1>
 
+  <h2>Safety</h2>
+
+  <h2>Usability</h2>
+  <p> This device was designed to be operated by users who have no tuning background. Users can simply slot the
+    3D-printed peg winder head onto the desired peg and pluck. Since the device turns the peg on its own, the user will
+    receive feedback from the device to understand which
+    process the device is in and whether it is listening, turning, or finished. To differentiate between these modes for
+    the user to prevent accidental peg manipulation, the tuner will feature clear feedback through LEDs, screen display,
+    and needle position on the voltmeter. To tune, the user can simply press the button associated with the desired
+    string to tune and the LED for that string will start blinking. The user will know whether the string is in-tune
+    from the respective LED where blinking indicates out-of-tune and a solid light indicates in-tune indicators
+    re-pluck. To ensure that this tuner considers many kinds of users, the tuner also features a voltmeter display and a
+    VGA monitor to accommodate. Display buttons were chosen to be high-contrast compared to the white breadboard and the
+    encoder button, which executes the emergency stop mechanism upon a press, has a different design to differentiate it
+    from the tuning buttons. For those who are more accustomed to traditional tuning apps, the tuning status is also
+    indicated through needle positions on a voltmeter. Finally, the VGA display writes out the expected/actual pitch in
+    Hertz, the cent error, motor enabled status, and the tuning state.
+
   <h1>Conclusions</h1>
+  <p>We had successfully developed a guitar tuner prototype that was able to automatically tune upon a pluck of a string
+    which was the goal of this project. If we had more time, we would we have wanted to improve the design interface.
+    After implementing most of the functionalities, we had soldered a bunch of LEDs, buttons, and the encoder upon an
+    AdaFruit perma-proto breadboard to not overpopulate the main breadboard. To hold all of the components, we
+    3D-printed a base compartment (to hold the main breadboard, the motor driver, and the motor) and a roof compartment
+    to hold the visual components (the voltmeter display and the perma-proto board with the buttons). The base
+    compartment was useful as most of the main parts were all in one place which meant quicker, simpler assembly.
+    However, we unfortunately were unable to print an adequate version of the roof compartment in time; thus, we stuck
+    with the functioning button/LED setup housed the main breadboard. We would certainly print a roof to hold the
+    voltmeter in place and for a cleaner user interface. </p>
 
 
   <h1>Appendix A</h1>
