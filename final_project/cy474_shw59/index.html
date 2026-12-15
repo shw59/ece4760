@@ -6,6 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Motorized Guitar Tuner: ECE 4760 Final Project</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap" rel="stylesheet">
   <noscript>
     <style>
       .toc {
@@ -23,16 +26,26 @@
 <body>
 
 <header class="banner">
-    <div class="banner-inner">
-      <div class="banner-text">
-        <div class="banner-course">ECE 4760 Final Project</div>
-        <h1 class="banner-title">Motorized Automatic Guitar Tuner</h1>
-        <p class="banner-authors">Selena Wang (shw59) and Camille Yap (cy474)</p>
-      </div>
-      <img class="banner-guitar" src="images/guitar.png" alt="Click to play acoustic guitar"
-        title="Click to strum!" role="button" tabindex="0">
+  <div class="banner-inner">
+    <div class="banner-text">
+      <div class="banner-course">ECE 4760 Final Project</div>
+      <h1 class="banner-title">Motorized Automatic Guitar Tuner</h1>
+      <p class="banner-authors">Selena Wang (shw59) and Camille Yap (cy474)</p>
     </div>
-  </header>
+
+    <div class="banner-hint" aria-hidden="true">
+      <span>click me!</span>
+      <svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 18 C 20 8, 40 9, 58 17" />
+        <path d="M51 11 L 59 17.5 L 50 21" />
+      </svg>
+    </div>
+
+    <img class="banner-guitar" src="images/guitar.png" alt="Click to play acoustic guitar"
+      title="Click to strum!" role="button" tabindex="0">
+  </div>
+</header>
 
   <div class="page">
     <nav class="toc" aria-label="Table of contents">
