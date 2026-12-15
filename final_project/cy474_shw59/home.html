@@ -82,10 +82,22 @@
           period (2T or 3T where T is the period) can be actually end up being much deeper than that of the original
           peak
           (at T). As a result, the algorithm might output a pitch of a lower octave than expected.</li>
+        <figure class="fig fig-strip" id="fig-0">
+          <img src="images/standard_autocorrelation.png" alt="Standard Autocorrelation Function" width="100"
+            height="26">
+          <figcaption><span class="fig-label">Figure 0.</span> <span class="fig-caption">Standard Autocorrelation
+              Function
+              formula</span></figcaption>
+        </figure>
         <li><em>Difference Function</em>. This function paves the way to solving the two issues in regards to standard
           autocorrelation. This function measures the squared differences between each window of samples to its shifted
           copy
           and sums them all together.</li>
+        <figure class="fig fig-strip" id="fig-1">
+          <img src="images/difference_function.png" alt="Difference Function" width="100" height="26">
+          <figcaption><span class="fig-label">Figure 1.</span> <span class="fig-caption">Difference Function
+              formula</span></figcaption>
+        </figure>
         <li><em>Cumulative Mean Normalized Difference Function (CMNDF)</em>. This function normalizes the every
           difference by the
           average of the shorter-shift values and sets the value at shift 0 to be 1. CMNDF not only fixes the first
@@ -93,7 +105,13 @@
           preventing the algo from picking high octave errors due to zero-lag but also prepares for the next step in the
           process by standardizing such that these raw differences that are dependent on amplitude (noise) are centered
           around
-          1. That way, the algo will be able to pick a pitch regardless of how loud or quiet the audio signal is.</li>
+          1. That way, the algo will be able to pick a pitch regardless of how loud or quiet the audio signal is.
+          <figure class="fig fig-strip" id="fig-2">
+            <img src="images/cmndf.png" alt="Cumulative Mean Normalized Difference Function" width="100" height="26">
+            <figcaption><span class="fig-label">Figure 2.</span> <span class="fig-caption">Cumulative Mean Normalized
+                Difference Function formula</span></figcaption>
+          </figure>
+        </li>
         <li><em>Absolute Threshold</em>. This function applies a threshold where the algo will pick the first dip in
           lags that
           drop below this threshold to find the first full cycle of a repeating wave, defining the true fundamental
@@ -130,15 +148,15 @@
         accuracy.
       </p>
 
-      <figure class="fig fig-strip" id="fig-1">
+      <figure class="fig fig-strip" id="fig-3">
         <img src="images/freq_spacing.png" alt="Frequency Spacing Example" width="960" height="104">
-        <figcaption><span class="fig-label">Figure 1.</span> <span class="fig-caption">Octave spacing on regular
+        <figcaption><span class="fig-label">Figure 3.</span> <span class="fig-caption">Octave spacing on regular
             frequency scale</span></figcaption>
       </figure>
 
-      <figure class="fig fig-strip" id="fig-2">
+      <figure class="fig fig-strip" id="fig-4">
         <img src="images/cent_spacing.png" alt="Cent Spacing Example" width="960" height="123">
-        <figcaption><span class="fig-label">Figure 2.</span> <span class="fig-caption">Octave spacing on cents
+        <figcaption><span class="fig-label">Figure 4.</span> <span class="fig-caption">Octave spacing on cents
             scale</span></figcaption>
       </figure>
 
@@ -202,12 +220,12 @@
         interrupts that switch the desired tuning frequency.
       </p>
 
-      <figure class="fig fig-medium" id="fig-3">
+      <figure class="fig fig-medium" id="fig-5">
         <a href="images/system_diagram.png" target="_blank" rel="noopener" title="Open full-size image"><img
             src="images/system_diagram.png"
             alt="Block diagram of the closed tuning loop: plucked string, microphone, ADC, YIN algorithm, controller, stepper motor driver and motor, peg coupler, with visual feedback and an encoder/button interface"
             width="1002" height="592"></a>
-        <figcaption><span class="fig-label">Figure 3.</span> <span class="fig-caption">Tuning system block
+        <figcaption><span class="fig-label">Figure 5.</span> <span class="fig-caption">Tuning system block
             diagram</span></figcaption>
       </figure>
 
@@ -288,10 +306,10 @@
         with eachother and potentially ignore "bad" pitches from external noise. Note, we did not calculate the mean to
         avoid outliers. </p>
 
-      <figure class="fig fig-wide" id="fig-4">
+      <figure class="fig fig-wide" id="fig-6">
         <a href="images/statemachine.png" target="_blank" rel="noopener" title="Open full-size image"><img
             src="images/statemachine.png" alt="State Machine Diagram" width="1440" height="670"></a>
-        <figcaption><span class="fig-label">Figure 4.</span> <span class="fig-caption">Tuning State Machine
+        <figcaption><span class="fig-label">Figure 6.</span> <span class="fig-caption">Tuning State Machine
             diagram</span>
         </figcaption>
       </figure>
@@ -303,10 +321,10 @@
         occupied by buttons/encoder, LEDs, microphone input, and motor control signals.
       </p>
 
-      <figure class="fig fig-wide" id="fig-5">
+      <figure class="fig fig-wide" id="fig-7">
         <a href="images/hardware_diagram.png" target="_blank" rel="noopener" title="Open full-size image"><img
             src="images/hardware_diagram.png" alt="Hardware Diagram" width="1440" height="670"></a>
-        <figcaption><span class="fig-label">Figure 5.</span> <span class="fig-caption">Hardware wiring diagram</span>
+        <figcaption><span class="fig-label">Figure 7.</span> <span class="fig-caption">Hardware wiring diagram</span>
         </figcaption>
       </figure>
 
@@ -330,15 +348,15 @@
       </p>
 
       <div class="fig-row">
-        <figure class="fig" id="fig-6">
+        <figure class="fig" id="fig-8">
           <img src="images/motor_side_view.png" alt="Motor side view" width="307" height="319">
-          <figcaption><span class="fig-label">Figure 6.</span> <span class="fig-caption">Stepper motor sliced view
+          <figcaption><span class="fig-label">Figure 8.</span> <span class="fig-caption">Stepper motor sliced view
               showing rotor (center) and stators of alternating groupings</span></figcaption>
         </figure>
 
-        <figure class="fig" id="fig-7">
+        <figure class="fig" id="fig-9">
           <img src="images/motor_3d.png" alt="Motor 3D view" width="634" height="408">
-          <figcaption><span class="fig-label">Figure 7.</span> <span class="fig-caption">The stepper motor rotor cups
+          <figcaption><span class="fig-label">Figure 9.</span> <span class="fig-caption">The stepper motor rotor cups
               are permanent magnets that have opposite poles with alternating alignment of teeth</span></figcaption>
         </figure>
       </div>
