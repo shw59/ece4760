@@ -1,7 +1,7 @@
 /**
- * Hunter Adams (vha3@cornell.edu)
+ * Camille Yap (cy474), Selena Wang (shw59)
  *
- * Takes in microphone input and displays waveform on VGA
+ * Motorized Guitar Tuner
  *
  * VGA CONNECTIONS
  *  - GPIO 16 ---> VGA Hsync
@@ -14,15 +14,6 @@
  *
  * MICROPHONE
  *  - GPIO 28 ---> Mic output [0-3.3V] (ADC channel 2)
- *
- * KEYPAD CONNECTIONS
- *  - GPIO 9   -->  330 ohms  --> Pin 1 (button row 1)
- *  - GPIO 10  -->  330 ohms  --> Pin 2 (button row 2)
- *  - GPIO 11  -->  330 ohms  --> Pin 3 (button row 3)
- *  - GPIO 12  -->  330 ohms  --> Pin 4 (button row 4)
- *  - GPIO 13  -->     Pin 5 (button col 1)
- *  - GPIO 14  -->     Pin 6 (button col 2)
- *  - GPIO 15  -->     Pin 7 (button col 3)
  *
  * SERIAL CONNECTIONS
  *  - GPIO 0        -->     UART RX (white)
