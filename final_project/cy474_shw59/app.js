@@ -92,3 +92,172 @@
   window.addEventListener('resize', onScroll);
   update();
 })();
+
+/* Banner guitar Easter egg: "Blackbird" opening riff in G major with sheet-music rhythm */
+(function () {
+  var guitar = document.querySelector('.banner-guitar');
+  if (!guitar) return;
+
+  var ctx = null;
+  var activeNodes = [];
+  var timers = [];
+  var isPlaying = false;
+
+  function noteToFreq(note) {
+    var semitones = {
+      C: -9, 'C#': -8, Db: -8, D: -7, 'D#': -6, Eb: -6, E: -5,
+      F: -4, 'F#': -3, Gb: -3, G: -2, 'G#': -1, Ab: -1, A: 0,
+      'A#': 1, Bb: 1, B: 2
+    };
+    var match = note.match(/^([A-G][#b]?)(-?\d+)$/);
+    var midiOffset = semitones[match[1]] + (parseInt(match[2], 10) - 4) * 12;
+    return 440 * Math.pow(2, midiOffset / 12);
+  }
+
+  function pluckString(freq, startTime, duration, volume) {
+    var sr = ctx.sampleRate;
+    var period = Math.round(sr / freq);
+    var totalSamples = Math.ceil(sr * duration);
+    var buffer = ctx.createBuffer(1, totalSamples, sr);
+    var data = buffer.getChannelData(0);
+
+    // Filtered noise burst to excite the virtual string
+    var ring = new Float32Array(period);
+    var prev = 0;
+    for (var i = 0; i < period; i++) {
+      var white = Math.random() * 2 - 1;
+      prev = 0.55 * white + 0.45 * prev; // warm acoustic body damping
+      ring[i] = prev;
+    }
+
+    // Karplus-Strong delay-line feedback loop
+    var decay = 0.9965;
+    for (var n = 0; n < totalSamples; n++) {
+      var idx = n % period;
+      var nextIdx = (idx + 1) % period;
+      data[n] = ring[idx];
+      ring[idx] = decay * 0.5 * (ring[idx] + ring[nextIdx]);
+    }
+
+    var src = ctx.createBufferSource();
+    src.buffer = buffer;
+
+    var gain = ctx.createGain();
+    gain.gain.setValueAtTime(volume, startTime);
+    gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
+
+    src.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(startTime);
+    activeNodes.push(src);
+  }
+
+  function triggerAnimation() {
+    guitar.classList.remove('strumming');
+    void guitar.offsetWidth; // restart CSS animation
+    guitar.classList.add('strumming');
+  }
+
+  function stopSong() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    activeNodes.forEach(function (src) {
+      try { src.stop(); } catch (e) {}
+    });
+    activeNodes = [];
+    isPlaying = false;
+  }
+
+  function playSong() {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+
+    if (isPlaying) {
+      stopSong();
+      return;
+    }
+
+    isPlaying = true;
+    var now = ctx.currentTime + 0.03;
+    var q = 60 / 96; // Quarter note = 96 BPM (0.625 s)
+
+    // Positions measured in quarter-note beats (0.5 = eighth, 0.25 = sixteenth)
+    var events = [
+      // === Measure 1 (3/4): G -> Am7 -> G/B ===
+      // Beat 1: G (G2 bass quarter + B3 eighth, then open G3 eighth)
+      { beat: 0.0,  notes: ['G2', 'B3'], dur: 1.4, vol: 0.22, anim: true },
+      { beat: 0.5,  notes: ['G3'],       dur: 0.7, vol: 0.14 },
+
+      // Beat 2: Am7 (A2 bass quarter + C4 eighth, then open G3 eighth)
+      { beat: 1.0,  notes: ['A2', 'C4'], dur: 1.4, vol: 0.22, anim: true },
+      { beat: 1.5,  notes: ['G3'],       dur: 0.7, vol: 0.14 },
+
+      // Beat 3: G/B (B2 bass quarter + D4 quarter)
+      { beat: 2.0,  notes: ['B2', 'D4'], dur: 1.4, vol: 0.23, anim: true },
+      { beat: 2.5,  notes: ['G3'],       dur: 0.7, vol: 0.14 },
+
+      // === Measure 2 (4/4): G with syncopated 16th-note fingerpicking ===
+      { beat: 3.0,  notes: ['G3', 'B4'], dur: 2.6, vol: 0.24, anim: true },
+      { beat: 3.5,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+      { beat: 3.75, notes: ['B4'],       dur: 0.6, vol: 0.20 }, // tied across beat 2
+      { beat: 4.0,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+      { beat: 4.25, notes: ['B4'],       dur: 0.6, vol: 0.19 },
+      { beat: 4.5,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+
+      // Beat 3–4: Same syncopated two-beat pattern
+      { beat: 5.0,  notes: ['G3', 'B4'], dur: 2.6, vol: 0.24, anim: true },
+      { beat: 5.5,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+      { beat: 5.75, notes: ['B4'],       dur: 0.6, vol: 0.20 }, // tied across beat 2
+      { beat: 6.0,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+      { beat: 6.25, notes: ['B4'],       dur: 0.6, vol: 0.19 },
+      { beat: 6.5,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+
+      // Repeat
+      { beat: 7.0,  notes: ['G2', 'B3'], dur: 1.4, vol: 0.22, anim: true },
+      { beat: 7.5,  notes: ['G3'],       dur: 0.7, vol: 0.14 },
+
+      { beat: 8.0,  notes: ['A2', 'C4'], dur: 1.4, vol: 0.22, anim: true },
+      { beat: 8.5,  notes: ['G3'],       dur: 0.7, vol: 0.14 },
+
+      { beat: 9.0,  notes: ['B2', 'D4'], dur: 1.4, vol: 0.23, anim: true },
+      { beat: 9.5,  notes: ['G3'],       dur: 0.7, vol: 0.14 },
+
+      { beat: 10.0,  notes: ['G3', 'B4'], dur: 2.6, vol: 0.24, anim: true },
+      { beat: 10.5,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+      { beat: 10.75, notes: ['B4'],       dur: 0.6, vol: 0.20 }, // tied across beat 2
+      { beat: 11.0,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+      { beat: 11.25, notes: ['B4'],       dur: 0.6, vol: 0.19 },
+      { beat: 11.5,  notes: ['G3'],       dur: 0.6, vol: 0.15 },
+
+      // Final G major chord (rolled down-strum across all 6 strings)
+      { beat: 12.0,  notes: ['G2', 'B2', 'D3', 'G3', 'B3', 'G4'], dur: 2.8, vol: 0.19, strum: 0.045, anim: true }
+    ];
+
+    events.forEach(function (ev) {
+      var startSec = ev.beat * q;
+      var strumGap = ev.strum || 0;
+      ev.notes.forEach(function (n, idx) {
+        pluckString(noteToFreq(n), now + startSec + idx * strumGap, ev.dur, ev.vol);
+      });
+      if (ev.anim) {
+        timers.push(setTimeout(triggerAnimation, startSec * 1000));
+      }
+    });
+
+    var totalMs = (12.0 * q + 2.8) * 1000;
+    timers.push(setTimeout(function () {
+      isPlaying = false;
+      activeNodes = [];
+    }, totalMs));
+  }
+
+  guitar.addEventListener('click', playSong);
+  guitar.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      playSong();
+    }
+  });
+})();

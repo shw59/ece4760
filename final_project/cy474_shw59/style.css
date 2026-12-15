@@ -37,6 +37,87 @@ body {
   line-height: 1.65;
 }
 
+/* ---------- Top Banner ---------- */
+.banner {
+  background-color: var(--heading);
+  color: var(--bg);
+  border-bottom: 4px solid var(--accent);
+  padding: 2.25rem 1.5rem;
+  overflow: hidden;
+}
+
+.banner-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  max-width: 80rem;
+  margin: 0 auto;
+}
+
+.banner-text {
+  min-width: 0;
+}
+
+.banner-course {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #E3B686;
+  margin-bottom: 0.35rem;
+}
+
+.banner-title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  line-height: 1.2;
+  color: var(--bg);
+}
+
+.banner-authors {
+  margin: 0.6rem 0 0;
+  font-size: 1.05rem;
+  color: var(--surface);
+}
+
+.banner-guitar {
+  position: absolute;
+  right: 2rem;
+  top: 50%;
+  transform: translateY(-48%) rotate(18deg);
+  height: 16rem;
+  width: auto;
+  cursor: pointer;
+  user-select: none;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35));
+  transition: transform 0.2s ease, filter 0.2s ease;
+}
+
+.banner-guitar:hover {
+  transform: translateY(-48%) rotate(15deg) scale(1.04);
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
+}
+
+.banner-guitar:focus-visible {
+  outline: 2px solid #E3B686;
+  outline-offset: 6px;
+  border-radius: 8px;
+}
+
+.banner-guitar.strumming {
+  animation: guitar-strum 0.45s ease-in-out;
+}
+
+@keyframes guitar-strum {
+  0%   { transform: translateY(-48%) rotate(18deg); }
+  25%  { transform: translateY(-48%) rotate(13deg) scale(1.05); }
+  50%  { transform: translateY(-48%) rotate(21deg) scale(1.05); }
+  75%  { transform: translateY(-48%) rotate(16deg) scale(1.03); }
+  100% { transform: translateY(-48%) rotate(18deg); }
+}
+
 .page {
   display: grid;
   grid-template-columns: 15rem minmax(0, 1fr);
@@ -75,6 +156,32 @@ main a {
 
 main a:hover {
   text-decoration-color: var(--accent);
+}
+
+/* ---------- Demo Video ---------- */
+.video-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin: 1.5rem 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background-color: #000000;
+}
+
+.video-container iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.video-link {
+  margin: 0 0 1.5rem;
+  font-size: 0.9rem;
+  text-align: center;
 }
 
 /* ---------- Tables ---------- */
@@ -220,12 +327,6 @@ tbody tr:nth-child(even) {
   font-weight: 700;
 }
 
-/* Placeholder look: delete the next rule once real captions are written */
-.fig .fig-caption {
-  opacity: 0.65;
-  font-style: italic;
-}
-
 .fig-strip img {
   width: 100%;
   max-width: 45rem;
@@ -264,23 +365,38 @@ tbody tr:nth-child(even) {
   max-width: 100%;
 }
 
-/* ---------- Small screens: sidebar becomes a collapsible block on top ---------- */
+/* ---------- Small screens: sticky collapsible dropdown bar on top ---------- */
 @media (max-width: 992px) {
   .page {
     display: block;
     padding: 0 1rem;
   }
 
+  .banner-guitar {
+    display: none;
+  }
+
   .toc {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 100;
     max-height: none;
-    padding: 0.75rem 0;
-    margin-bottom: 1rem;
+    margin: 0 -1rem 1rem;
+    padding: 0.65rem 1rem;
+    background-color: var(--bg);
     border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(43, 36, 29, 0.08);
   }
 
   .toc-scroll {
     max-height: 60vh;
+  }
+
+  main h1,
+  main h2,
+  main h3,
+  main h4 {
+    scroll-margin-top: 3.5rem;
   }
 }
 
@@ -299,6 +415,27 @@ tbody tr:nth-child(even) {
   body {
     background-color: #FFFFFF;
     color: #000000;
+  }
+
+  .banner {
+    background-color: #FFFFFF;
+    color: #000000;
+    border-bottom: 2px solid #000000;
+    padding: 1rem 0;
+  }
+
+  .banner-guitar {
+      display: none;
+  }
+
+  .banner-course,
+  .banner-title,
+  .banner-authors {
+    color: #000000;
+  }
+
+  .video-container {
+    display: none;
   }
 
   .toc {
