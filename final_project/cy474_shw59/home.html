@@ -2,29 +2,40 @@
 <html>
 
 <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Motorized Guitar Tuner: ECE 4760 Final Project</title>
   <link rel="stylesheet" href="style.css">
+  <noscript><style>.toc { display: none; } .page { display: block; }</style></noscript>
   <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
 </head>
 
 <body>
 
-  <h1>Project Introduction</h1>
+  <div class="page">
+    <nav class="toc" aria-label="Table of contents">
+      <details class="toc-details" open>
+        <summary>Contents</summary>
+        <div id="toc" class="toc-scroll"></div>
+      </details>
+    </nav>
+
+    <main id="content">
+
+  <h1 id="project-introduction">Project Introduction</h1>
 
   <p>
     We built a automatic guitar tuner that listens and adjusts the pitch of guitar strings mechanically using a motor. To do this, we implemented a time-domain pitch detection algorithm (YIN algorithm) and motor stepping control logic, integrating them together such that the motor steps accordingly to correct error between an expected pitch and the actual pitch. To enhance user experience and create an easier debugging interface, we added a VGA display with relevant parameters displayed, LEDs, a voltmeter display, and encoder/buttons to select the desired string to tune. We selected this project because 1.) we reasoned its complexity to be appropriate for the capacity of a two-person group and course's expectations and 2.) we wanted to truly understand the inner mechanisms behind guitar tuners and tuning apps through building our own.
   </p>
 
-  <h1>High-Level Design</h1>
-
-  <h2>Project Inspiration and Rationale</h2>
+  <h1 id="high-level-design">High-Level Design</h1>
 
   <p> Inspired by the bird song lab and helicopter PID control lab, we wanted to combine our interests in working with audio signal processing, feedback control, and music. In working with these topics, we also decided to use this project as an opportunity to better understand the more mathematical basis of western music and how typical tuning apps work. One source of inspiration in adding a motor to the system is the Roadie automatic guitar tuner, which is a handheld commercial device that also makes use of a motor. We also had a guitar on-hand, which is a major item needed to test this system.
   </p>
 
-  <h2>Background Math</h2>
+  <h2 id="background-math">Background Math</h2>
 
-  <h3>YIN Algorithm</h3>
+  <h3 id="yin-algorithm">YIN Algorithm</h3>
   <p>
     The YIN algorithm, the pitch detection algorithm we chose for this project, is a popular time-domain algorithm for
     estimating pitch/fundamental frequency of an audio signal by sliding a waveform against a shifted version of itself
@@ -66,13 +77,20 @@
   </ol>
 
 
-  <h3>Control Algorithm</h3>
+  <h3 id="control-algorithm">Control Algorithm</h3>
   <p>
     To convert the pitch estimate from the YIN algorithm calculation into motor control signals that accurately correct the string's pitch to the desired one, we first calculate the pitch error between the YIN estimation of the plucked pitch and the desired pitch. However, simply subtracting the frequencies in hertz is not a useful way to do this, because the frequency distance between tones in the 12-tone equal temperament scale is not equal across all frequencies; notes are spaced closer together on the frequency scale as pitch decreases and vice versa. The human ear also perceives frequencies in relative ratios, so a 5Hz error in lower bass pitches sounds more out of tune than the same frequency error in higher pitches. Instead of error in frequency, we use the logarithmic pitch error unit of cents as this spaces out the frequencies evenly with 100 cents between each semitone. This also standardizes the error scale across all pitches so that we can better evaluate tuning accuracy.
   </p>
 
-  <img src="images/freq_spacing.png" alt="Frequency Spacing Example">
-  <img src="images/cent_spacing.png" alt="Cent Spacing Example">
+  <figure class="fig fig-strip" id="fig-1">
+    <img src="images/freq_spacing.png" alt="Frequency Spacing Example" width="960" height="104">
+    <figcaption><span class="fig-label">Figure 1.</span> <span class="fig-caption">Octave spacing on regular frequency scale</span></figcaption>
+  </figure>
+
+  <figure class="fig fig-strip" id="fig-2">
+    <img src="images/cent_spacing.png" alt="Cent Spacing Example" width="960" height="123">
+    <figcaption><span class="fig-label">Figure 2.</span> <span class="fig-caption">Octave spacing on cents scale</span></figcaption>
+  </figure>
 
   <p>
     The error and cents between two frequencies is calculated as \[ \Delta c = 1200 \log_2 \left( \frac{f_{measured}}{f_{reference}} \right) \]
@@ -116,12 +134,17 @@
     </tbody>
   </table>
 
-  <h2>Logical Structure</h2>
+  <h2 id="logical-structure">Logical Structure</h2>
   <p>
     The automatic tuning system operates as a closed loop in feedback. The microphone and ADC collect audio input samples from the plucked guitar string, which is processed on the RP2350 using the YIN algorithm to estimate the string's pitch. From this estimate, the program calculates the error in cents and sends a number of stepper motor pulses equivalent to the number of steps per cent characterized for the desired pitch. Once the string has been adjusted by the stepper motor, the user simply plucks the string again to restart the feedback loop until the system has determined the string is in tune to within a specified cent error tolerance. Asynchronously, the user may decide to change the string being tuned by pressing one of six buttons which trigger hardware interrupts that switch the desired tuning frequency. 
   </p>
 
-  <h2>Tradeoffs</h2>
+  <figure class="fig fig-medium" id="fig-3">
+    <a href="images/system_diagram.png" target="_blank" rel="noopener" title="Open full-size image"><img src="images/system_diagram.png" alt="Block diagram of the closed tuning loop: plucked string, microphone, ADC, YIN algorithm, controller, stepper motor driver and motor, peg coupler, with visual feedback and an encoder/button interface" width="1002" height="592"></a>
+    <figcaption><span class="fig-label">Figure 3.</span> <span class="fig-caption">Tuning system block diagram</span></figcaption>
+  </figure>
+
+  <h2 id="tradeoffs">Tradeoffs</h2>
   <p>
     Our decision to use the YIN pitch detection algorithm as opposed to frequency-domain algorithms such as the FFT was a tradeoff between computational speed and detection accuracy. The FFT is a fast and efficient algorithm for frequency detection, but has poor frequency resolution especially at lower frequencies where tones are closer together. The YIN algorithm can estimate with much higher resolution and accuracy, but is more computationally expensive due to the autocorrelation step. 
   </p>
@@ -139,9 +162,9 @@
     Similarly, our decision to use a stepper motor as opposed to a regular DC motor was driven by the same tradeoff of speed for accuracy. Because our priority is to tune a guitar accurately rather than quickly, the stepper motor offers very precise and discretized control that enables us to make very fine adjustments. A regular DC motor does not have the same precise mapping between manipulating its power delivery (PWM in this case) and its rotational position. The stepper motor also provides the torque needed to reliably turn a guitar peg (around 20-30Ncm) at the expense of speed, whereas a DC motor would require a gearbox to perform the same. A servo motor was also an option that adds a gearbox and positional feedback control to the regular DC motor, but only has a 180-degree range of motion. It also adds an extra layer of uncertainty due to its internal control loop subsystem, which can overshoot or oscillate about its desired position. Therefore, the stepper motor was the clear choice for this project.
   </p>
 
-  <h1>Program/Hardware Design</h1>
+  <h1 id="program-hardware-design">Program/Hardware Design</h1>
 
-  <h2>Program Design</h2>
+  <h2 id="program-design">Program Design</h2>
   <p>
     Our program is built using three modules: the VGA module, which is used to display information on the VGA monitor, the YIN module, which hosts the pitch detection logic, and the main module that encapsulates, instantiates, and runs all the modules and the logic. When implementing the YIN algorithm from the paper, we utilized a git repository as a complementary resource to the paper to thoroughly understand what the paper's intention was (especially the absolute threshold and the parabolic interpolation steps) and as a stepping stone. Both are linked in the appendix.
   </p>
@@ -153,15 +176,18 @@
     The most tricky and complicated part in writing this program was definitely merging both the pitch detection and the motor stepping logic together. We not only had to ensure that we calculated each string's steps per cent
     correctly and was turning in reaction to a given pitch, we also had to worry about the motor turning only when it has to and to the right pitch. We did not want the motor to keep listening and adjusting the entire plucked string's harmonic when it already heard a pitch which is exactly why we had imposed a state machine for the tuning mechanism. This state machine also acts like a safety mechanism, preventing the motor from turning nonstop. Additionally, when testing earlier iterations of the code, the system would occassionally detect sharper pitches from the first instant of the first pluck which would prove problematic had we not utilized the periodicity statistic from the YIN algorithm which determines how much the waveform repeats and essentially is a stability score, rejecting unstable/inconsistent pitches. It also seemed to affected by external noise (such as accidental bumps while plucking). To solve this, we took the median of five samples of pitches (with a range of less than 10 cents between the lowest and highest pitch) to ensure the consecutive pitches heard are agreeable with eachother and potentially ignore "bad" pitches from external noise. Note, we did not calculate the mean to avoid outliers. </p>
 
-  <h2>Hardware Design</h2>
+  <h2 id="hardware-design">Hardware Design</h2>
 
   <p>
     The hardware design for this project centers around the Raspberry Pi Pico 2 board, with its external GPIOs occupied by buttons/encoder, LEDs, microphone input, and motor control signals.
   </p>
 
-  <img src="images/hardware_diagram.png" alt="Hardware Diagram">
+  <figure class="fig fig-wide" id="fig-4">
+    <a href="images/hardware_diagram.png" target="_blank" rel="noopener" title="Open full-size image"><img src="images/hardware_diagram.png" alt="Hardware Diagram" width="1440" height="670"></a>
+    <figcaption><span class="fig-label">Figure 4.</span> <span class="fig-caption">Hardware wiring diagram</span></figcaption>
+  </figure>
 
-  <h3>Stepper Motor</h3>
+  <h3 id="stepper-motor">Stepper Motor</h3>
   <p>
     The Nema 17 stepper motor and its DM320T driver are the primary hardware components that form the "automatic" aspect of this motorized guitar tuner. The motor contains 8 inductor coils grouped into two sets of 4 (phase A and phase B). The coils are arranged in alternating order around a central rotor shaft containing two sets of rotors (cups) arranged vertically with their teeth positions offset from each other. Each rotor cup acts as a permanent magnet, with one as a north pole and the other as a south pole. 
   </p>
@@ -169,8 +195,17 @@
     The inductor coils (stator) are also each attached to a set of gear teeth that are aligned strategically with the rotor teeth. When a current is sent across one set of inductor coils, a magnetic field is produced that attracts the rotor teeth of its opposite pole. This pulls the rotor teeth into aligment with the the first set of stator coils and out of alignment with the second set of stator coils. Removing the current from the first coil set and across the second one subsequently pulls the teeth into alignment with the second coil set. To continuously move the motor in one direction, the applied current must alternate between the A and B coils. Reversing the direction of current through a coil set reverses the magnetic polarity, which switches the rotational direction of the motor.
   </p>
 
-  <img src="images/motor_side_view.png" alt="Motor side view">
-  <img src="images/motor_3d.png" alt="Motor 3D view">
+  <div class="fig-row">
+  <figure class="fig" id="fig-5">
+    <img src="images/motor_side_view.png" alt="Motor side view" width="307" height="319">
+    <figcaption><span class="fig-label">Figure 5.</span> <span class="fig-caption">Stepper motor sliced view showing rotor (center) and stators of alternating groupings</span></figcaption>
+  </figure>
+
+  <figure class="fig" id="fig-6">
+    <img src="images/motor_3d.png" alt="Motor 3D view" width="634" height="408">
+    <figcaption><span class="fig-label">Figure 6.</span> <span class="fig-caption">The stepper motor rotor cups are permanent magnets that have opposite poles with alternating alignment of teeth</span></figcaption>
+  </figure>
+  </div>
 
   <p>
     To achieve finer stepping resolution, we modulate the ratio of the current sent through the A and B coils. Rather than alternately turning each coil and off completely, we can alternate A and B between two different currents. Therefore, when the A coils are energized with slightly more current than coil B, the teeth will still attempt to move in alignment with the A coils but fall short (microstepping) compared to if the B coils were completely off. This is an important feature of the motor driver, which automatically handles the current modulation and allows us to set the desired microstep resolution via dip switches.
@@ -184,7 +219,7 @@
     Because the signal side of the motor driver receives 5V for its pull-up voltage, the Pico cannot drive the signal pins directly as it actively pushes 3.3V through its GPIO outputs. To fix this compatibility issue, we wire the GPIO outputs to drive an NFETs instead with drains connected to the signal pins and sources grounded. The NFETs act as open drain pull-down logic, which reverses the polarity of the GPIO output signal (i.e. the pulse pin advances the motor on the GPIO output's falling edge, but on the actual PUL pin's rising edge).
   </p>
 
-  <h3>Microphone Wiring and Filter</h3>
+  <h3 id="microphone-wiring-and-filter">Microphone Wiring and Filter</h3>
 
   <p>
     The MAX4466 electret microphone connects to the Pico's 3V3 output supply pin (and ground of course) as it requires small amount of power. Unlike other condensor microphones, the elecret microphone contains a permanently charged dielectric material in the backplate and therefore does not require a large power supply. The vibration of a thin diaphragm relative to this permanently charged backplate changes the capacitance and generates a small AC voltage signal that is fed to the microphone output and into the Pico's onboard ADC sampling at 20kHz. 
@@ -198,7 +233,7 @@
     Along a similar note, the microphone gain was initially too high which clipped the signal on even slightly louder guitar string plucks. We therefore tuned the gain on the microphone's onboard amplifier using the built-in potentiometer. In conjunction with the RC filter, lowering the gain to a sweet spot where louder plucks don't get clipped by the power rails helped with increasing the SNR and receiving a clearer signal to process.
   </p>
 
-  <h3>VGA Display</h3>
+  <h3 id="vga-display">VGA Display</h3>
   <p>
     The VGA display is wired using the ECE4760 custom VGA board, which was explored in greater detail in the Galton Board lab of the course. For our purposes, the VGA is mostly used for debugging purposes to display relevant statistics/visuals (frequency, motor status, expected pitch, audio waveform, etc.). We left this feature in the final version of this project because we believed that users may find this feature useful and interesting as we did.
   </p>
@@ -256,22 +291,22 @@
     </tbody>
   </table>
 
-  <h2>AI Usage</h2>
+  <h2 id="ai-usage">AI Usage</h2>
   <p>
     For this project, AI was used to research components and algorithms, understand relevant concepts, and for aiding in the CAD design process of the enclosure and peg winder head as neither of us are very experienced with using it. No code, diagrams, or content on this website were AI-generated. Some aesthetic aspects of this website were created with the help of AI.
   </p>
 
-  <h1>Results</h1>
+  <h1 id="results">Results</h1>
 
-  <h2>Safety Features</h2>
+  <h2 id="safety-features">Safety Features</h2>
   <p>
     Taking advantage of the enable pin functionality (can cut power to the motor) on the stepper motor driver, we expanded the encoder functionality such that pressing its built-in button toggles the motor enable pin. In case the motor malfunctions and spins too far or too quickly, one can swiftly press the encoder button to deactivate it. We also clamped the maximum pitch error to +/- 50 cents so that the motor is not allowed to turn by more steps than necessary to correct up to 50 cents of error in one correction. These safety mechanisms on the motor ensure that the motor cannot turn too far and potentially snap the string (which can cause injury). 
   </p>
 
-  <h2>Usability</h2>
+  <h2 id="usability">Usability</h2>
   <p> This device was designed to be operated by users who have no tuning background. Users can simply slot the 3D-printed peg winder head onto the desired peg and pluck. Since the device turns the peg on its own, the user will receive feedback from the device to understand which process the device is in and whether it is listening, turning, or finished. To differentiate between these modes for the user to prevent accidental peg manipulation, the tuner will feature clear feedback through LEDs, screen display, and needle position on the voltmeter. To tune, the user can simply press the button associated with the desired string to tune and the LED for that string will start blinking. The user will know whether the string is in-tune from the respective LED where blinking indicates out-of-tune and a solid light indicates in-tune indicators re-pluck. The user can also rotate the motor in either direction manually for debugging and calibration purposes by turning the encoder button. To ensure that this tuner considers many kinds of users, the tuner also features a voltmeter display and a VGA monitor to accommodate. Display buttons were chosen to be high-contrast compared to the white breadboard and the encoder button, which executes the emergency stop mechanism upon a press, has a different design to differentiate it from the tuning buttons. For those who are more accustomed to traditional tuning apps, the tuning status is also indicated through needle positions on a voltmeter, showing whether the plucked note is too flat, too sharp, or in-tune. Finally, the VGA display writes out the expected/actual pitch in hertz, the cent error, motor enabled status, and the tuning state.
 
-  <h1>Conclusions</h1>
+  <h1 id="conclusions">Conclusions</h1>
   <p>
     We successfully developed a guitar tuner prototype that was able to automatically tune upon a pluck of a string which was the goal of this project. If we had more time, we would we have wanted to improve the design interface. After implementing most of the functionalities, we had soldered a bunch of LEDs, buttons, and the encoder onto an AdaFruit perma-proto breadboard to not overpopulate the main breadboard. To hold all of the components, we 3D-printed a base compartment (to hold the main breadboard, the motor driver, and the motor) and a roof compartment to hold the visual components (the voltmeter display and the perma-proto board with the buttons). The base compartment was useful as most of the main parts were all in one place which meant quicker, simpler assembly. However, we unfortunately were unable to print an adequate version of the roof compartment in time; thus, we stuck with the functioning button/LED setup housed the main breadboard. We would certainly print a roof to hold the voltmeter in place and for a cleaner user interface. 
   </p>
@@ -284,14 +319,14 @@
     In writing up our code, we included portions of demo code from the Hunter Adams RP2040 demo repository for PWM control of the voltmeter and the VGA animations. For the YIN algorithm implementation, we used Hyuncat's website (listed in appendix) as a primary learning resource and adapted her Python repository code (also referenced in appendix) into C for this project. The original published paper detailing the YIN algorithm is public domain, and all components are off-the-shelf purchases from Digikey or Amazon. No brand names or trademarks were used to brand our project. Although our project was partially inspired by the commercially-available Roadie automatic guitar tuners, we did <em>not</em> purchase one and attempt to reverse engineer its electrical design, mechanical design, or firmware. Our project is strictly a non-commercial educational prototype.
   </p>
 
-  <h1>Appendix A</h1>
+  <h1 id="appendix-a">Appendix A</h1>
 
-  <h3>Permissions</h3>
+  <h3 id="permissions">Permissions</h3>
   <ol>
     <li>The group approves this report for inclusion on the course website</li>
     <li>The group approves the video for inclusion on the course youtube channel.</li>
   </ol>
-  <h3>List of Tasks</h3>
+  <h3 id="list-of-tasks">List of Tasks</h3>
   <p>
     Camille:
     <ul>
@@ -314,7 +349,7 @@
     </ul>
   </p>
 
-  <h3>References</h3>
+  <h3 id="references">References</h3>
   <l>
     <li>
       de Cheveigné, A., &amp; Kawahara, H. (2002). 
@@ -336,11 +371,15 @@
     </li>
   </l>
 
-  <h3>Code</h3>
+  <h3 id="code">Code</h3>
 
   <h4>Special thanks to Priscilla Ye (Selena's roommate) for allowing us to borrow her guitar for this project :)</h4>
 
   <h4>Special thanks to professor Adams for an awesome semester of learning through building things in ECE 4760 :)</h4>
+    </main>
+  </div>
+
+  <script src="app.js" defer></script>
 </body>
 
 </html>
