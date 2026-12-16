@@ -15,10 +15,6 @@
  * MICROPHONE
  *  - GPIO 28 ---> Mic output [0-3.3V] (ADC channel 2)
  *
- * SERIAL CONNECTIONS
- *  - GPIO 0        -->     UART RX (white)
- *  - GPIO 1        -->     UART TX (green)
- *  - RP2040 GND    -->     UART GND
  */
 
 // Include standard libraries

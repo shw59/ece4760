@@ -93,6 +93,60 @@
   update();
 })();
 
+/* Code page tabs, URL hash deep-linking, and copy buttons */
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.code-tab'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.code-panel'));
+  if (!tabs.length || !panels.length) return;
+
+  function activateTab(targetId, updateHash) {
+    var matched = false;
+    tabs.forEach(function (tab) {
+      var isTarget = tab.getAttribute('data-target') === targetId;
+      if (isTarget) matched = true;
+      tab.classList.toggle('active', isTarget);
+      tab.setAttribute('aria-selected', isTarget ? 'true' : 'false');
+      tab.tabIndex = isTarget ? 0 : -1;
+    });
+
+    if (!matched) return;
+
+    panels.forEach(function (panel) {
+      var isTarget = panel.id === 'panel-' + targetId;
+      panel.classList.toggle('active', isTarget);
+      panel.hidden = !isTarget;
+    });
+
+    if (updateHash && window.history && window.history.replaceState) {
+      window.history.replaceState(null, '', '#' + targetId);
+    }
+  }
+
+  tabs.forEach(function (tab, idx) {
+    tab.addEventListener('click', function () {
+      activateTab(tab.getAttribute('data-target'), true);
+    });
+
+    tab.addEventListener('keydown', function (e) {
+      var nextIdx = null;
+      if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+      if (nextIdx === null) return;
+      e.preventDefault();
+      tabs[nextIdx].focus();
+      activateTab(tabs[nextIdx].getAttribute('data-target'), true);
+    });
+  });
+
+  // Activate tab matching URL hash (e.g., code.html#tuner-c)
+  function syncFromHash() {
+    var hash = window.location.hash.replace(/^#/, '');
+    if (hash) activateTab(hash, false);
+  }
+  window.addEventListener('hashchange', syncFromHash);
+  syncFromHash();
+})();
+
 /* Banner guitar Easter egg: "Blackbird" opening riff in G major with sheet-music rhythm */
 (function () {
   var guitar = document.querySelector('.banner-guitar');

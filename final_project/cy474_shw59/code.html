@@ -12,9 +12,11 @@
 
   <header class="banner">
     <div class="banner-inner">
-      <div class="banner-course">ECE 4760 Final Project</div>
-      <h1 class="banner-title">Motorized Automatic Guitar Tuner</h1>
-      <p class="banner-authors">Selena Wang (shw59) and Camille Yap (cy474)</p>
+      <div class="banner-text">
+        <div class="banner-course">ECE 4760 Final Project</div>
+        <h1 class="banner-title">Motorized Automatic Guitar Tuner</h1>
+        <p class="banner-authors">Selena Wang (shw59) and Camille Yap (cy474)</p>
+      </div>
     </div>
   </header>
 
@@ -42,7 +44,6 @@
     <section class="code-panel active" id="panel-yin-c" role="tabpanel" aria-labelledby="tab-yin-c">
       <div class="code-header">
         <span class="code-filename"><code>yin.c</code></span>
-        <button type="button" class="copy-btn" data-code="code-yin-c">Copy</button>
       </div>
       <pre><code id="code-yin-c">// include standard libraries
 #include "stdlib.h"
@@ -315,7 +316,6 @@ YinOut yin_algorithm(Yin *yin, int16_t *samples)
     <section class="code-panel" id="panel-yin-h" role="tabpanel" aria-labelledby="tab-yin-h" hidden>
       <div class="code-header">
         <span class="code-filename"><code>yin.h</code></span>
-        <button type="button" class="copy-btn" data-code="code-yin-h">Copy</button>
       </div>
       <pre><code id="code-yin-h">#define YIN_TAU_MAX 286
 #define YIN_THRESHOLD 0.10f // paper's value
@@ -348,30 +348,26 @@ Yin yin_init(int16_t sample_size, int16_t W, float threshold, int16_t tau_max);<
     <section class="code-panel" id="panel-tuner-c" role="tabpanel" aria-labelledby="tab-tuner-c" hidden>
       <div class="code-header">
         <span class="code-filename"><code>tuner.c</code></span>
-        <button type="button" class="copy-btn" data-code="code-tuner-c">Copy</button>
       </div>
-      <pre><code id="code-tuner-c">/**
-- Camille Yap (cy474), Selena Wang (shw59)
-*
-- Motorized Guitar Tuner
-*
-- VGA CONNECTIONS
--  - GPIO 16 ---&gt; VGA Hsync
--  - GPIO 17 ---&gt; VGA Vsync
--  - GPIO 18 ---&gt; 470 ohm resistor ---&gt; VGA Green
--  - GPIO 19 ---&gt; 330 ohm resistor ---&gt; VGA Green
--  - GPIO 20 ---&gt; 330 ohm resistor ---&gt; VGA Blue
--  - GPIO 21 ---&gt; 330 ohm resistor ---&gt; VGA Red
--  - RP2040 GND ---&gt; VGA GND
-*
-- MICROPHONE
--  - GPIO 28 ---&gt; Mic output [0-3.3V] (ADC channel 2)
-*
-- SERIAL CONNECTIONS
--  - GPIO 0        --&gt;     UART RX (white)
--  - GPIO 1        --&gt;     UART TX (green)
--  - RP2040 GND    --&gt;     UART GND
-*/
+      <pre><code id="code-tuner-c">
+/**
+ * Camille Yap (cy474), Selena Wang (shw59)
+ *
+ * Motorized Guitar Tuner
+ *
+ * VGA CONNECTIONS
+ *  - GPIO 16 ---> VGA Hsync
+ *  - GPIO 17 ---> VGA Vsync
+ *  - GPIO 18 ---> 470 ohm resistor ---> VGA Green
+ *  - GPIO 19 ---> 330 ohm resistor ---> VGA Green
+ *  - GPIO 20 ---> 330 ohm resistor ---> VGA Blue
+ *  - GPIO 21 ---> 330 ohm resistor ---> VGA Red
+ *  - RP2040 GND ---> VGA GND
+ *
+ * MICROPHONE
+ *  - GPIO 28 ---> Mic output [0-3.3V] (ADC channel 2)
+ *
+ */
 
 // Include standard libraries
 #include &lt;stdio.h&gt;

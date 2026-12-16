@@ -435,6 +435,102 @@ tbody tr:nth-child(even) {
   }
 }
 
+/* ---------- Code Page (code.html) ---------- */
+.code-page {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 3rem;
+}
+
+.code-topbar {
+  margin-bottom: 1.25rem;
+}
+
+.back-link {
+  display: inline-block;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: var(--surface);
+}
+
+.back-link:hover {
+  background-color: var(--surface-hover);
+}
+
+.code-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.code-tab {
+  appearance: none;
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.code-tab:hover {
+  opacity: 1;
+  background-color: var(--surface-hover);
+}
+
+.code-tab.active {
+  opacity: 1;
+  font-weight: 700;
+  color: var(--bg);
+  background-color: var(--heading);
+  border-color: var(--heading);
+}
+
+.code-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.code-panel {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background-color: #FCF9F4;
+  overflow: hidden;
+}
+
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.code-filename {
+  font-weight: 700;
+  color: var(--heading);
+}
+
+.code-panel pre {
+  margin: 0;
+  padding: 1rem 1.25rem;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  tab-size: 4;
+}
+
 @media print {
   body {
     background-color: #FFFFFF;
