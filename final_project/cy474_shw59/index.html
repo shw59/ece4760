@@ -25,27 +25,27 @@
 
 <body>
 
-<header class="banner">
-  <div class="banner-inner">
-    <div class="banner-text">
-      <div class="banner-course">ECE 4760 Final Project</div>
-      <h1 class="banner-title">Motorized Automatic Guitar Tuner</h1>
-      <p class="banner-authors">Selena Wang (shw59) and Camille Yap (cy474)</p>
-    </div>
+  <header class="banner">
+    <div class="banner-inner">
+      <div class="banner-text">
+        <div class="banner-course">ECE 4760 Final Project</div>
+        <h1 class="banner-title">Motorized Automatic Guitar Tuner</h1>
+        <p class="banner-authors">Selena Wang (shw59) and Camille Yap (cy474)</p>
+      </div>
 
-    <div class="banner-hint" aria-hidden="true">
-      <span>click me!</span>
-      <svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.2"
-        stroke-linecap="round" stroke-linejoin="round">
-        <path d="M3 18 C 20 8, 40 9, 58 17" />
-        <path d="M51 11 L 59 17.5 L 50 21" />
-      </svg>
-    </div>
+      <div class="banner-hint" aria-hidden="true">
+        <span>click me!</span>
+        <svg viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+          stroke-linejoin="round">
+          <path d="M3 18 C 20 8, 40 9, 58 17" />
+          <path d="M51 11 L 59 17.5 L 50 21" />
+        </svg>
+      </div>
 
-    <img class="banner-guitar" src="images/guitar.png" alt="Click to play acoustic guitar"
-      title="Click to strum!" role="button" tabindex="0">
-  </div>
-</header>
+      <img class="banner-guitar" src="images/guitar.png" alt="Click to play acoustic guitar" title="Click to strum!"
+        role="button" tabindex="0">
+    </div>
+  </header>
 
   <div class="page">
     <nav class="toc" aria-label="Table of contents">
@@ -73,7 +73,9 @@
         motor. To do this, we implemented a time-domain pitch detection algorithm (YIN algorithm) and motor stepping
         control logic, integrating them together such that the motor steps accordingly to correct error between an
         expected pitch and the actual pitch. To enhance user experience and create an easier debugging interface, we
-        added a VGA display with relevant parameters displayed, LEDs, a voltmeter display (the needle got stuck against the panel front during the demo), and encoder/buttons to select the desired string to tune. We selected this project because 1.) we reasoned its complexity to be appropriate
+        added a VGA display with relevant parameters displayed, LEDs, a voltmeter display (the needle got stuck against
+        the panel front during the demo), and encoder/buttons to select the desired string to tune. We selected this
+        project because 1.) we reasoned its complexity to be appropriate
         for the capacity of a two-person group and course's expectations and 2.) we wanted to truly understand the inner
         mechanisms behind guitar tuners and tuning apps through building our own.
       </p>
@@ -108,7 +110,7 @@
           greater
           this sum is, the greater the match is. This presents two issues: the lower limit is too low and the upper
           limit is
-          too high. With shift/lag of 0 and, the difference is 0, so it produces a peak that can be chosen instead of
+          too high. A shift/lag of 0 from a difference of 0 produces a peak that can be chosen instead of
           the
           first true period peak and results in high frequency or octave-up error if the lower limit is set close to 0.
           Since audio signals are never perfectly periodic due to variations in the audo, a dip at 2 or 3 times the true
@@ -128,8 +130,9 @@
           preventing the algo from picking high octave errors due to zero-lag but also prepares for the next step in the
           process by standardizing such that these raw differences that are dependent on amplitude (noise) are centered
           around
-1. That way, the algo will be able to pick a pitch regardless of how loud or quiet the audio signal is.
-          \[ d'_t(\tau) = \begin{cases} 1, & \text{if } \tau = 0, \\ d_t(\tau) \Big/ \left[ (1/\tau) \sum_{j=1}^{\tau} d_t(j) \right] & \text{otherwise.} \end{cases} \]
+          1. That way, the algo will be able to pick a pitch regardless of how loud or quiet the audio signal is.
+          \[ d'_t(\tau) = \begin{cases} 1, & \text{if } \tau = 0, \\ d_t(\tau) \Big/ \left[ (1/\tau) \sum_{j=1}^{\tau}
+          d_t(j) \right] & \text{otherwise.} \end{cases} \]
         </li>
         <li><em>Absolute Threshold</em>. This function applies a threshold where the algo will pick the first dip in
           lags that
@@ -231,7 +234,8 @@
         was technically less in tune, often times off by 1 cent considering only the whole number. Afterwards, we set
         IN_TUNE_CENTS to 1 which meant that the pitch was oftentimes closer to the expected pitch but took more plucks
         for
-        the motor to step there. Decreasing IN_TUNE_CENTS would mean more accuracy at a cost of tuning efficiency. </p>
+        the motor to step there due to overshooting. Decreasing IN_TUNE_CENTS would mean more accuracy at a cost of
+        tuning efficiency. </p>
       <p>
         Prior to building this project, we also debated between using an elecret microphone or a piezo sensor for
         frequency input from the guitar. Using a piezo would reduce the effect of environmental noise on pitch
@@ -288,8 +292,8 @@
         stability score, rejecting unstable/inconsistent pitches. It also seemed to affected by external noise (such as
         accidental bumps while plucking). To solve this, we took the median of five samples of pitches (with a range of
         less than 10 cents between the lowest and highest pitch) to ensure the consecutive pitches heard are agreeable
-        with eachother and potentially ignore "bad" pitches from external noise. Note, we did not calculate the mean to
-        avoid outliers. </p>
+        with eachother and potentially ignore "bad" pitches from external noise. Note, to
+        avoid outliers, we chose to calculate the median instead of the mean. </p>
 
       <figure class="fig fig-wide" id="fig-4">
         <a href="images/statemachine.png" target="_blank" rel="noopener" title="Open full-size image"><img
@@ -480,26 +484,51 @@
 
       <h2 id="accuracy">Accuracy</h2>
       <p>
-        For our system, we implemented a 1-cent error tolerance for all strings such that the string only reaches the DONE state when its cent error is within 1 cent of the expected pitch. During demonstrations and integration testing, the tuner was able to tune within +/-1 cent of the expected pitch for all 6 strings. 
+        For our system, we implemented a 1-cent error tolerance for all strings such that the string only reaches the
+        DONE state when its cent error is within 1 cent of the expected pitch. During demonstrations and integration
+        testing, the tuner was able to tune within +/-1 cent of the expected pitch for all 6 strings.
       </p>
 
       <h2 id="program-execution">Program Execution and Hesitation</h2>
       <p>
-        After building and testing each individual module and scripts (for the pitch detection algorithm, motor control, encoder control, and the voltmeter display), we had to combine all of these into one program. To start off, we ensured that the VGA logic was hosted on a separate core (core 1) from the main program (core 0) in support of better parallelization. We did this since the draw protothread is very CPU intensive (clearing the frame, redrawing axes, and drawing hundreds segments in real time for the waveform); since protothreads are not preemptive and this draw thread draws without yielding, the protothreads hosting the main logic (such as the YIN algorithm and motor threads) would wait while frames are drawn, adding delay. The YIN algorithm is also quite computationally heavy with its thousands of multiplications and additions, so separating the VGA logic and the YIN logic on separate cores would prevent them from slowing each other down and support a parallel workflow. Core 1's draw thread would simply only interact with the core 0 threads to read values. We also kept all other threads written in the software on core 0, the same core as the YIN algorithm protothread, because all of them (the tuning logic, motor thread, button interrupts, and the LED thread) all read, write, and depend on shared variables; having it on the same core such that the variables are accessed not all at the same time was done to to remove possible race conditions between threads. The interrupts on core 0 for parts of the system like the LED (which blink at 250ms intervals) and the button functionalities were separate preemptive threads so there are negligble wait times and hesitation for these threads when pressing a button or any other user interaction.
+        After building and testing each individual module and scripts (for the pitch detection algorithm, motor control,
+        encoder control, and the voltmeter display), we had to combine all of these into one program. To start off, we
+        ensured that the VGA logic was hosted on a separate core (core 1) from the main program (core 0) in support of
+        better parallelization. We did this since the draw protothread is very CPU intensive (clearing the frame,
+        redrawing axes, and drawing hundreds segments in real time for the waveform); since protothreads are not
+        preemptive and this draw thread draws without yielding, the protothreads hosting the main logic (such as the YIN
+        algorithm and motor threads) would wait while frames are drawn, adding delay. The YIN algorithm is also quite
+        computationally heavy with its thousands of multiplications and additions, so separating the VGA logic and the
+        YIN logic on separate cores would prevent them from slowing each other down and support a parallel workflow.
+        Core 1's draw thread would simply only interact with the core 0 threads to read values. We also kept all other
+        threads written in the software on core 0, the same core as the YIN algorithm protothread, because all of them
+        (the tuning logic, motor thread, button interrupts, and the LED thread) all read, write, and depend on shared
+        variables; having it on the same core such that the variables are accessed not all at the same time was done to
+        to remove possible race conditions between threads. The interrupts on core 0 for parts of the system like the
+        LED (which blink at 250ms intervals) and the button functionalities were separate preemptive threads so there
+        are negligble wait times and hesitation for these threads when pressing a button or any other user interaction.
       </p>
 
       <figure class="fig fig-medium" id="fig-8">
         <img src="images/steps_per_cent.png"
           alt="Bar chart showing the number of motor steps per cent for each guitar string: E2 (1.2), A2 (1.4), D3 (1.4), G3 (3.8), B3 (2.5), and E4 (4.1)">
         <figcaption><span class="fig-label">Figure 8.</span> <span class="fig-caption">Number of motor steps per cent
-            characterized for each guitar string on a real guitar as discussed in the high-level design section. The G3 characterization may be due to the conditions of the specific guitar used as it is a bit of an outlier to the trend that higher strings require more steps on average than lower strings to move by the same amount of cents. This trend is likely because higher strings are thinner and more flexible, requiring more rotations to change their string length.</span></figcaption>
+            characterized for each guitar string on a real guitar as discussed in the high-level design section. The G3
+            characterization may be due to the conditions of the specific guitar used as it is a bit of an outlier to
+            the trend that higher strings require more steps on average than lower strings to move by the same amount of
+            cents. This trend is likely because higher strings are thinner and more flexible, requiring more rotations
+            to change their string length.</span></figcaption>
       </figure>
 
       <figure class="fig fig-medium" id="fig-9">
         <img src="images/iterations_to_settle.png"
           alt="Bar chart showing the 3-trial average number of plucks required to settle for each guitar string: E2 (~7), A2 (~6.3), D3 (~6), G3 (~9), B3 (~13), and E4 (~14)">
         <figcaption><span class="fig-label">Figure 9.</span> <span class="fig-caption">Average number of plucks
-            (iterations) to settle per string over 3 trials. Higher strings require more time to finish tuning likely due to the thin strings being more likely to stick at the nut (strip of wood with grooves guiding the strings between headstock and fingerboard) for longer before overcoming static friction and therefore not reacting immediately to a turn of the peg. This can cause overshoot, requiring more iterations to get in tune.</span></figcaption>
+            (iterations) to settle per string over 3 trials. Higher strings require more time to finish tuning likely
+            due to the thin strings being more likely to stick at the nut (strip of wood with grooves guiding the
+            strings between headstock and fingerboard) for longer before overcoming static friction and therefore not
+            reacting immediately to a turn of the peg. This can cause overshoot, requiring more iterations to get in
+            tune.</span></figcaption>
       </figure>
 
       <h2 id="safety-features">Safety Features</h2>
@@ -533,7 +562,9 @@
       <h1 id="conclusions">Conclusions</h1>
       <p>
         We successfully developed a guitar tuner prototype that was able to automatically tune upon a pluck of a string
-        which was the goal of this project. If we had more time, we would we have wanted to improve the design
+        which was the goal of this project. From our testing results, we determined that our tuner reaches
+        an accuracy of roughly +/- 1 cent across the guitar frequency range from E2 (82.41) to E4 (329.63).
+        If we had more time, we would we have wanted to improve the design
         interface. After implementing most of the functionalities, we had soldered a bunch of LEDs, buttons, and the
         encoder onto an AdaFruit perma-proto breadboard to not overpopulate the main breadboard. To hold all of the
         components, we 3D-printed a base compartment (to hold the main breadboard, the motor driver, and the motor) and
@@ -542,15 +573,6 @@
         simpler assembly. However, we unfortunately were unable to print an adequate version of the roof compartment in
         time; thus, we stuck with the functioning button/LED setup housed the main breadboard. We would certainly print
         a roof to hold the voltmeter in place and for a cleaner user interface.
-      </p>
-
-      <p>
-        Our design conforms to the 12-tone equal temperament western music tuning (A4 at 440Hz) where semitones differ
-        by a factor of 2<sup>1/12</sup>. From our testing results, we also determined that our tuner reaches
-        an accuracy of
-        roughly +/- 1 cent across the guitar frequency range from E2 (82.41) to E4 (329.63). ISO 16 also specifies that
-        a tuning device should be be able to tune to 440Hz with +/- 0.5 Hz (~2 cents) accuracy, which we also verified
-        in the results section.
       </p>
 
       <p>
@@ -574,12 +596,13 @@
       </ul>
 
       <h3 id="code">Appendix B: Source Code</h3>
-        <p>View the full code listings on our <a href="code.html">Project Code</a> page, or jump directly to a file:</p>
-        <ul>
-          <li><a href="code.html#yin-c"><code>yin.c</code></a> &mdash; YIN pitch detection algorithm implementation</li>
-          <li><a href="code.html#yin-h"><code>yin.h</code></a> &mdash; YIN structs, constants, and declarations</li>
-          <li><a href="code.html#tuner-c"><code>tuner.c</code></a> &mdash; Main system logic, including motor control, VGA, and UI logic</li>
-        </ul>
+      <p>View the full code listings on our <a href="code.html">Project Code</a> page, or jump directly to a file:</p>
+      <ul>
+        <li><a href="code.html#yin-c"><code>yin.c</code></a> &mdash; YIN pitch detection algorithm implementation</li>
+        <li><a href="code.html#yin-h"><code>yin.h</code></a> &mdash; YIN structs, constants, and declarations</li>
+        <li><a href="code.html#tuner-c"><code>tuner.c</code></a> &mdash; Main system logic, including motor control,
+          VGA, and UI logic</li>
+      </ul>
 
       <h3 id="list-of-tasks">Appendix C: List of Tasks</h3>
       <p>
@@ -608,7 +631,8 @@
       <ul>
         <li><a href="https://www.omc-stepperonline.com/download/17HS19-2004S1.pdf">Nema 17 Stepper Motor</a></li>
         <li><a href="https://www.omc-stepperonline.com/download/DM320T.pdf">DM320T Stepper Motor Driver</a></li>
-        <li><a href="https://www.analog.com/media/en/technical-documentation/data-sheets/MAX4465-MAX4469.pdf">MAX4466 Elecret Microphone</a></li>
+        <li><a href="https://www.analog.com/media/en/technical-documentation/data-sheets/MAX4465-MAX4469.pdf">MAX4466
+            Elecret Microphone</a></li>
       </ul>
 
       <h3 id="references">References</h3>
