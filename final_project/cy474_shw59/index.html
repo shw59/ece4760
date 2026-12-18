@@ -73,8 +73,7 @@
         motor. To do this, we implemented a time-domain pitch detection algorithm (YIN algorithm) and motor stepping
         control logic, integrating them together such that the motor steps accordingly to correct error between an
         expected pitch and the actual pitch. To enhance user experience and create an easier debugging interface, we
-        added a VGA display with relevant parameters displayed, LEDs, a voltmeter display, and encoder/buttons to select
-        the desired string to tune. We selected this project because 1.) we reasoned its complexity to be appropriate
+        added a VGA display with relevant parameters displayed, LEDs, a voltmeter display (the needle got stuck against the panel front during the demo), and encoder/buttons to select the desired string to tune. We selected this project because 1.) we reasoned its complexity to be appropriate
         for the capacity of a two-person group and course's expectations and 2.) we wanted to truly understand the inner
         mechanisms behind guitar tuners and tuning apps through building our own.
       </p>
@@ -189,44 +188,10 @@
         Correcting this cent error with the stepper motor requires characterizing the mapping between the number of
         motor steps moved and the number of cents moved. However, fixed-size motor steps will create a change in cents
         that varies with frequency (i.e. we need to take more steps to change a lower pitch by the same number cents
-        compared to a higher pitch). To approximate this logarithmic relationship, we used a tuning app to characterize
+        compared to a higher pitch). To approximate this logarithmic relationship, we used a tuning app to
         the number of motor steps it takes to move each guitar string pitch one cent in either direction. These values
         are then mapped to the corresponding string in code depending on which string the user selects.
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Note</th>
-            <th>Steps/Cent</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>E2</td>
-            <td>1.2</td>
-          </tr>
-          <tr>
-            <td>A2</td>
-            <td>1.4</td>
-          </tr>
-          <tr>
-            <td>D3</td>
-            <td>1.4</td>
-          </tr>
-          <tr>
-            <td>G3</td>
-            <td>3.8</td>
-          </tr>
-          <tr>
-            <td>B3</td>
-            <td>2.5</td>
-          </tr>
-          <tr>
-            <td>E4</td>
-            <td>4.1</td>
-          </tr>
-        </tbody>
-      </table>
 
       <h2 id="logical-structure">Logical Structure</h2>
       <p>
@@ -512,6 +477,30 @@
       </p>
 
       <h1 id="results">Results</h1>
+
+      <h2 id="accuracy">Accuracy</h2>
+      <p>
+        For our system, we implemented a 1-cent error tolerance for all strings such that the string only reaches the DONE state when its cent error is within 1 cent of the expected pitch. During demonstrations and integration testing, the tuner was able to tune within +/-1 cent of the expected pitch for all 6 strings. 
+      </p>
+
+      <h2 id="program-execution">Program Execution and Hesitation</h2>
+      <p>
+        After building and testing each individual module and scripts (for the pitch detection algorithm, motor control, encoder control, and the voltmeter display), we had to combine all of these into one program. To start off, we ensured that the VGA logic was hosted on a separate core (core 1) from the main program (core 0) in support of better parallelization. We did this since the draw protothread is very CPU intensive (clearing the frame, redrawing axes, and drawing hundreds segments in real time for the waveform); since protothreads are not preemptive and this draw thread draws without yielding, the protothreads hosting the main logic (such as the YIN algorithm and motor threads) would wait while frames are drawn, adding delay. The YIN algorithm is also quite computationally heavy with its thousands of multiplications and additions, so separating the VGA logic and the YIN logic on separate cores would prevent them from slowing each other down and support a parallel workflow. Core 1's draw thread would simply only interact with the core 0 threads to read values. We also kept all other threads written in the software on core 0, the same core as the YIN algorithm protothread, because all of them (the tuning logic, motor thread, button interrupts, and the LED thread) all read, write, and depend on shared variables; having it on the same core such that the variables are accessed not all at the same time was done to to remove possible race conditions between threads. The interrupts on core 0 for parts of the system like the LED (which blink at 250ms intervals) and the button functionalities were separate preemptive threads so there are negligble wait times and hesitation for these threads when pressing a button or any other user interaction.
+      </p>
+
+      <figure class="fig fig-medium" id="fig-8">
+        <img src="images/steps_per_cent.png"
+          alt="Bar chart showing the number of motor steps per cent for each guitar string: E2 (1.2), A2 (1.4), D3 (1.4), G3 (3.8), B3 (2.5), and E4 (4.1)">
+        <figcaption><span class="fig-label">Figure 8.</span> <span class="fig-caption">Number of motor steps per cent
+            characterized for each guitar string on a real guitar as discussed in the high-level design section. The G3 characterization may be due to the conditions of the specific guitar used as it is a bit of an outlier to the trend that higher strings require more steps on average than lower strings to move by the same amount of cents. This trend is likely because higher strings are thinner and more flexible, requiring more rotations to change their string length.</span></figcaption>
+      </figure>
+
+      <figure class="fig fig-medium" id="fig-9">
+        <img src="images/iterations_to_settle.png"
+          alt="Bar chart showing the 3-trial average number of plucks required to settle for each guitar string: E2 (~7), A2 (~6.3), D3 (~6), G3 (~9), B3 (~13), and E4 (~14)">
+        <figcaption><span class="fig-label">Figure 9.</span> <span class="fig-caption">Average number of plucks
+            (iterations) to settle per string over 3 trials. Higher strings require more time to finish tuning likely due to the thin strings being more likely to stick at the nut (strip of wood with grooves guiding the strings between headstock and fingerboard) for longer before overcoming static friction and therefore not reacting immediately to a turn of the peg. This can cause overshoot, requiring more iterations to get in tune.</span></figcaption>
+      </figure>
 
       <h2 id="safety-features">Safety Features</h2>
       <p>
